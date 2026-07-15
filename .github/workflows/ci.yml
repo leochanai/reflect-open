@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    # next is the development default; master only advances on release merges.
+    branches: [master, next]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref (e.g. rapid pushes to a PR).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least-privilege default: CI only needs to read the repo.
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Lint · typecheck · non-desktop tests · build (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+      - name: Install Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify generated DB types are current
+        run: |
+          pnpm --filter @reflect/db db:codegen
+          git diff --exit-code packages/db/src/schema.gen.ts \
+            || (echo "::error::schema.gen.ts is stale — run 'pnpm --filter @reflect/db db:codegen' and commit the result." && exit 1)
+
+      - name: Lint (oxlint)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test non-desktop packages
+        run: pnpm turbo run test --filter='!@reflect/desktop'
+
+      - name: Build
+        run: pnpm build
+
+  desktop-tests:
+    name: Desktop tests (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+      - name: Install Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test desktop shard
+        run: pnpm --filter @reflect/desktop exec vitest run --shard=${{ matrix.shard }}/3
+
+  rust:
+    name: fmt · clippy · test (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      # Tauri v2 build dependencies (the crate links the WebView + GTK stack).
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            build-essential \
+            curl wget file patchelf
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          # A failed clippy/test run still compiled the dependency tree; save it
+          # so the next push doesn't pay the cold-build cost again.
+          cache-on-failure: true
+
+      # ort-sys (fastembed → ort) downloads prebuilt ONNX Runtime binaries at
+      # build time and extracts them to ~/.cache/ort.pyke.io — outside target/,
+      # so rust-cache never captures them and every run re-downloads. The build
+      # script skips the download when the extracted dir is already present.
+      # Entries are content-addressed (dfbin/<target>/<hash>), so restoring a
+      # stale cache after an ort upgrade is safe — it just downloads anew.
+      - name: Cache ONNX Runtime binaries
+        uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # v6.0.0
+        with:
+          path: ~/.cache/ort.pyke.io
+          key: ort-bin-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ort-bin-${{ runner.os }}-
+
+      # Without this, actions/cache warns at save time on builds that never
+      # trigger the ort download (the path wouldn't exist).
+      - name: Ensure ort cache dir exists
+        run: mkdir -p ~/.cache/ort.pyke.io
+
+      # tauri-build requires the sidecar to exist before the desktop crate's
+      # build script runs (clippy/test compile it), so stage the CLI first.
+      - name: Stage the reflect CLI sidecar
+        run: node apps/desktop/scripts/build-sidecar.mjs
+
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace
