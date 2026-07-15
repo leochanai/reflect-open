@@ -1,4 +1,5 @@
 import { Fragment, type MutableRefObject, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { groupTaskContexts, type OpenTask, type TaskGroup } from '@reflect/core'
 import { addTargetForGroup, taskGroupHeaderStyle } from '@/lib/tasks/task-group-presentation'
@@ -46,11 +47,20 @@ export function TaskGroupSection({
   convertControllerRef,
   onOpen,
 }: TaskGroupSectionProps): ReactElement {
+  const { t } = useTranslation()
   const showSource = group.kind !== 'note'
   const { notePath } = group
   const { icon, colorClass } = taskGroupHeaderStyle(group)
   const addTarget = addTargetForGroup(group, today)
   const contexts = groupTaskContexts(group.tasks)
+  const groupLabel =
+    group.kind === 'note'
+      ? group.label
+      : group.kind === 'current'
+          ? t('tasks.groupCurrent')
+          : group.kind === 'overdue'
+            ? t('tasks.groupOverdue')
+            : t('tasks.groupUpcoming')
 
   return (
     <section>
@@ -63,27 +73,29 @@ export function TaskGroupSection({
               onClick={(event) => onOpen(notePath, event)}
               className="truncate hover:underline focus-visible:underline focus-visible:outline-none"
             >
-              {group.label}
+              {groupLabel}
             </button>
           ) : (
-            <span className="truncate">{group.label}</span>
+            <span className="truncate">{groupLabel}</span>
           )}
         </h2>
         {addTarget !== null ? (
           <button
             type="button"
-            aria-label={`Add a task to ${group.kind === 'current' ? 'today' : group.label}`}
+            aria-label={t('tasks.addTo', {
+              target: group.kind === 'current' ? t('tasks.today') : groupLabel,
+            })}
             onClick={() => onAdd(addTarget)}
             className="ml-auto flex flex-none items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-text-muted transition-colors hover:text-text focus-visible:text-text focus-visible:outline-none"
           >
             <Plus aria-hidden className="size-3.5" />
-            Add
+            {t('tasks.add')}
           </button>
         ) : null}
       </div>
       <ul className="flex flex-col py-1">
         {group.tasks.length === 0 ? (
-          <li className="px-4 py-1.5 text-sm text-text-muted lg:px-12">No tasks</li>
+          <li className="px-4 py-1.5 text-sm text-text-muted lg:px-12">{t('tasks.emptyGroup')}</li>
         ) : (
           contexts.map((context) => {
             const firstTask = context.tasks[0]!

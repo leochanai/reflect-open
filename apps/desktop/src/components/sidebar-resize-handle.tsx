@@ -1,15 +1,11 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   SIDEBAR_PANEL_IDS,
   useSidebarResize,
   type ResizableSidebarPanel,
 } from '@/hooks/use-sidebar-resize'
 import { cn } from '@/lib/utils'
-
-const PANEL_LABELS: Record<ResizableSidebarPanel, string> = {
-  workspace: 'Resize sidebar',
-  context: 'Resize context panel',
-}
 
 interface SidebarResizeHandleProps {
   panel: ResizableSidebarPanel
@@ -29,6 +25,7 @@ interface SidebarResizeHandleProps {
  * to its minimum/maximum width, and double-click resets to the default.
  */
 export function SidebarResizeHandle({ panel }: SidebarResizeHandleProps): ReactElement {
+  const { t } = useTranslation()
   const { width, range, dragging, handlers } = useSidebarResize(panel)
 
   return (
@@ -36,7 +33,7 @@ export function SidebarResizeHandle({ panel }: SidebarResizeHandleProps): ReactE
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
-      aria-label={PANEL_LABELS[panel]}
+      aria-label={panel === 'workspace' ? t('a11y.resizeSidebar') : t('a11y.resizeContext')}
       aria-controls={SIDEBAR_PANEL_IDS[panel]}
       aria-valuenow={width}
       aria-valuemin={range.min}

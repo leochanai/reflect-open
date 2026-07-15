@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -6,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import {
   UPDATED_PRESETS,
   updatedPresetFilter,
+  updatedPresetLabel,
   updatedRangeFilter,
   type UpdatedFilter,
 } from './filter-state'
@@ -28,6 +30,7 @@ export function UpdatedFilterDrawer({
   current,
   onApply,
 }: UpdatedFilterDrawerProps): ReactElement {
+  const { t } = useTranslation()
   const [fromIso, setFromIso] = useState('')
   const [toIso, setToIso] = useState('')
 
@@ -51,43 +54,46 @@ export function UpdatedFilterDrawer({
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerContent>
-        <DrawerTitle>Updated</DrawerTitle>
+        <DrawerTitle>{t('searchFilters.updated')}</DrawerTitle>
         <div className="flex flex-col">
-          {UPDATED_PRESETS.map(({ preset, label }) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => apply(updatedPresetFilter(preset))}
-              className="flex h-12 w-full items-center border-b border-border text-left text-base"
-            >
-              <span className="min-w-0 flex-1">{label}</span>
-              {current?.label === label && <Check className="size-4 text-primary" />}
-            </button>
-          ))}
+          {UPDATED_PRESETS.map((preset) => {
+            const label = updatedPresetLabel(preset)
+            return (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => apply(updatedPresetFilter(preset))}
+                className="flex h-12 w-full items-center border-b border-border text-left text-base"
+              >
+                <span className="min-w-0 flex-1">{label}</span>
+                {current?.label === label && <Check className="size-4 text-primary" />}
+              </button>
+            )
+          })}
         </div>
         <div className="flex items-center gap-2">
           <Input
             type="date"
-            aria-label="Updated from"
+            aria-label={t('searchFilters.from')}
             value={fromIso}
             onChange={(event) => setFromIso(event.target.value)}
             className="text-base"
           />
-          <span className="text-xs text-text-muted">to</span>
+          <span className="text-xs text-text-muted">{t('searchFilters.toSeparator')}</span>
           <Input
             type="date"
-            aria-label="Updated to"
+            aria-label={t('searchFilters.to')}
             value={toIso}
             onChange={(event) => setToIso(event.target.value)}
             className="text-base"
           />
         </div>
         <Button disabled={range === null} onClick={() => apply(range)}>
-          Apply range
+          {t('searchFilters.applyRange')}
         </Button>
         {current !== null && (
           <Button variant="ghost" onClick={() => apply(null)}>
-            Clear filter
+            {t('searchFilters.clear')}
           </Button>
         )}
       </DrawerContent>

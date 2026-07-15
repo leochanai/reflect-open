@@ -1,4 +1,5 @@
 import { EDITOR_KEY_BINDINGS } from '@meowdown/core'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * The central keymap registry (Plan 05 step 9). Every shortcut the app binds —
@@ -76,3 +77,36 @@ export const EDITOR_BINDING_DESCRIPTIONS: Record<string, string> = registerKeyma
   ...EDITOR_BINDINGS,
   ...REFLECT_EDITOR_BINDINGS,
 })
+
+const EDITOR_DESCRIPTION_TRANSLATORS: Readonly<Record<string, () => string>> = {
+  'Mod-b': () => appI18n.t('shortcuts.bold'),
+  'Mod-i': () => appI18n.t('shortcuts.italic'),
+  'Mod-e': () => appI18n.t('shortcuts.inlineCode'),
+  'Mod-Shift-x': () => appI18n.t('shortcuts.strikethrough'),
+  'Mod-Shift-h': () => appI18n.t('shortcuts.highlight'),
+  'Mod-k': () => appI18n.t('shortcuts.link'),
+  'Mod-Shift-k': () => appI18n.t('shortcuts.insertWikiLink'),
+  'Mod-.': () => appI18n.t('shortcuts.foldBullet'),
+  'Mod-Enter': () => appI18n.t('shortcuts.followLinkOrCycleTask'),
+  'Mod-Shift-Enter': () => appI18n.t('shortcuts.cycleCircleTask'),
+  'Mod-Shift-7': () => appI18n.t('shortcuts.orderedList'),
+  'Mod-Shift-8': () => appI18n.t('shortcuts.bulletList'),
+  'Mod-Shift-9': () => appI18n.t('shortcuts.checkboxList'),
+  'Alt-ArrowUp': () => appI18n.t('shortcuts.moveBlockUp'),
+  'Alt-ArrowDown': () => appI18n.t('shortcuts.moveBlockDown'),
+  'Meta-ArrowUp': () => appI18n.t('shortcuts.caretDocumentStart'),
+  'Meta-ArrowDown': () => appI18n.t('shortcuts.caretDocumentEnd'),
+  'Shift-Meta-ArrowUp': () => appI18n.t('shortcuts.selectDocumentStart'),
+  'Shift-Meta-ArrowDown': () => appI18n.t('shortcuts.selectDocumentEnd'),
+  Escape: () => appI18n.t('shortcuts.collapseSelection'),
+  [AI_MENU_BINDING]: () => appI18n.t('shortcuts.openAiMenu'),
+}
+
+/** Localized user-facing description for one registered editor binding. */
+export function editorShortcutDescription(binding: string, fallback: string): string {
+  const heading = /^Mod-([1-6])$/.exec(binding)
+  if (heading !== null) {
+    return appI18n.t('shortcuts.heading', { level: heading[1]! })
+  }
+  return EDITOR_DESCRIPTION_TRANSLATORS[binding]?.() ?? fallback
+}

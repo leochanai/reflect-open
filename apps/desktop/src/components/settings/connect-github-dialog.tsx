@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { InlineAlert } from '@/components/inline-alert'
 import { ConnectGithubFinishStep } from '@/components/settings/connect-github-finish-step'
 import { GithubAuthStep } from '@/components/settings/github-auth-step'
@@ -11,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { useConnectGithubWizard, type ConnectWizardStep } from '@/hooks/use-connect-github-wizard'
+import { useConnectGithubWizard } from '@/hooks/use-connect-github-wizard'
 import { useRestoreFocus } from '@/hooks/use-restore-focus'
 
 interface ConnectGithubDialogProps {
@@ -20,12 +21,6 @@ interface ConnectGithubDialogProps {
   onClose: () => void
   /** Delay between repo-existence polls on the create handoff (test hook). */
   pollIntervalMs?: number
-}
-
-const STEP_DESCRIPTIONS: Record<ConnectWizardStep, string> = {
-  repo: 'Back up this graph to a private GitHub repository.',
-  auth: 'Sign in so Reflect can push your backups.',
-  finish: 'Connecting your repository…',
 }
 
 /**
@@ -40,7 +35,14 @@ export function ConnectGithubDialog({
   onClose,
   pollIntervalMs = 3000,
 }: ConnectGithubDialogProps): ReactElement {
+  const { t } = useTranslation()
   const wizard = useConnectGithubWizard({ suggestedRepoName, onClose, pollIntervalMs })
+  const stepDescription =
+    wizard.step === 'repo'
+      ? t('settings.github.repoDescription')
+      : wizard.step === 'auth'
+        ? t('settings.github.authDescription')
+        : t('settings.github.finishDescription')
 
   useRestoreFocus()
 
@@ -55,8 +57,8 @@ export function ConnectGithubDialog({
     >
       <DialogContent showCloseButton={false} className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Connect GitHub</DialogTitle>
-          <DialogDescription>{STEP_DESCRIPTIONS[wizard.step]}</DialogDescription>
+          <DialogTitle>{t('settings.github.title')}</DialogTitle>
+          <DialogDescription>{stepDescription}</DialogDescription>
         </DialogHeader>
 
         {wizard.step === 'repo' ? (
@@ -69,7 +71,7 @@ export function ConnectGithubDialog({
                   checked={wizard.mode === 'create'}
                   onChange={() => wizard.setMode('create')}
                 />
-                Create a new private repository
+                {t('settings.github.createPrivate')}
               </label>
               {wizard.mode === 'create' ? (
                 <Input
@@ -77,7 +79,7 @@ export function ConnectGithubDialog({
                   value={wizard.repoName}
                   onChange={(event) => wizard.setRepoName(event.target.value)}
                   className="ml-6 w-auto"
-                  aria-label="New repository name"
+                  aria-label={t('settings.github.newRepoName')}
                 />
               ) : null}
               <label className="flex items-center gap-2 text-sm text-text">
@@ -87,7 +89,7 @@ export function ConnectGithubDialog({
                   checked={wizard.mode === 'existing'}
                   onChange={() => wizard.setMode('existing')}
                 />
-                Use an existing repository
+                {t('settings.github.useExisting')}
               </label>
               {wizard.mode === 'existing' ? (
                 <Input
@@ -96,12 +98,12 @@ export function ConnectGithubDialog({
                   onChange={(event) => wizard.setExistingRepo(event.target.value)}
                   placeholder="owner/name"
                   className="ml-6 w-auto"
-                  aria-label="Existing repository"
+                  aria-label={t('settings.github.existingRepo')}
                 />
               ) : null}
             </div>
             <Button onClick={wizard.continueFromRepo} size="sm">
-              Continue
+              {t('settings.github.continue')}
             </Button>
           </div>
         ) : null}

@@ -1,12 +1,11 @@
 import { useId, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Cloud, FolderOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { cleanGraphName, graphNameFromRoot, graphRootForName, isGraphNameTaken } from '@/lib/graph-names'
 import { OnboardingIcloudHeader } from '@/mobile/onboarding-icloud-header'
-
-const DEFAULT_ICLOUD_NOTES_NAME = 'Notes'
 
 interface OnboardingIcloudSectionProps {
   /** The container is still resolving — render the pending row, not the form. */
@@ -33,6 +32,7 @@ interface OnboardingIcloudSectionProps {
  * create-name input state; the parent owns which choice is in flight.
  */
 export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): ReactElement {
+  const { t } = useTranslation()
   const { pending, documentsRoot, graphs, busy, pendingChoice, onOpen, onCreate } = props
   const [typedName, setTypedName] = useState<string | null>(null)
   const nameId = useId()
@@ -40,7 +40,7 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
   // Fresh iCloud setup still needs a user-editable graph name; keep the
   // friendly default, but only leave the field blank when creating alongside
   // existing iCloud notes where "Notes" would usually collide.
-  const name = typedName ?? (graphs.length > 0 ? '' : DEFAULT_ICLOUD_NOTES_NAME)
+  const name = typedName ?? (graphs.length > 0 ? '' : t('graphChooser.defaultName'))
   const cleanName = cleanGraphName(name)
   const nameTaken = cleanName !== null && isGraphNameTaken(cleanName, graphs)
 
@@ -53,8 +53,8 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
 
   const description =
     graphs.length > 0
-      ? 'We found notes in iCloud Drive. Continue with one, or start fresh.'
-      : 'Recommended for most people. Your notes sync through iCloud Drive and stay available offline.'
+      ? t('mobile.foundIcloud')
+      : t('mobile.recommendedIcloud')
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-primary/20 bg-surface p-4">
@@ -63,7 +63,7 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
       {pending ? (
         <div className="flex items-center gap-2 text-xs text-text-muted">
           <Spinner />
-          Checking iCloud Drive…
+          {t('mobile.checkingIcloud')}
         </div>
       ) : (
         <>
@@ -83,7 +83,7 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
                     ) : (
                       <FolderOpen aria-hidden strokeWidth={1.75} />
                     )}
-                    <span className="truncate">Continue with {graphNameFromRoot(root, root)}</span>
+                    <span className="truncate">{t('mobile.continueWith', { name: graphNameFromRoot(root, root) })}</span>
                   </Button>
                 </li>
               ))}
@@ -91,15 +91,15 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
           ) : null}
 
           <div className="space-y-2">
-            {graphs.length > 0 ? <MobileDivider>Start fresh</MobileDivider> : null}
+            {graphs.length > 0 ? <MobileDivider>{t('mobile.startFresh')}</MobileDivider> : null}
             <div className="flex flex-col gap-1.5">
               <label htmlFor={nameId} className="text-xs font-medium text-text-secondary">
-                Graph name
+                {t('mobile.graphName')}
               </label>
               <Input
                 id={nameId}
                 value={name}
-                placeholder={graphs.length > 0 ? 'Personal notes' : undefined}
+                placeholder={graphs.length > 0 ? t('mobile.personalNotes') : undefined}
                 enterKeyHint="go"
                 onChange={(event) => setTypedName(event.target.value)}
                 onKeyDown={(event) => {
@@ -113,7 +113,7 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
             </div>
             {nameTaken ? (
               <p className="text-xs text-destructive">
-                That name already exists in iCloud Drive.
+                {t('mobile.nameTaken')}
               </p>
             ) : null}
             <Button
@@ -127,7 +127,7 @@ export function OnboardingIcloudSection(props: OnboardingIcloudSectionProps): Re
               ) : (
                 <Cloud aria-hidden strokeWidth={1.75} />
               )}
-              {pendingChoice === 'icloud-create' ? 'Setting up…' : 'Setup graph'}
+              {pendingChoice === 'icloud-create' ? t('mobile.settingUp') : t('mobile.setupGraph')}
             </Button>
           </div>
         </>

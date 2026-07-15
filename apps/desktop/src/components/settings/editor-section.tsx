@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { EditorMarkdownSyntax, EditorTextSize } from '@reflect/core'
 import { cn } from '@/lib/utils'
 import { useSettings } from '@/providers/settings-provider'
@@ -10,60 +11,45 @@ import { SettingsSwitchField } from './switch-field'
 
 interface MarkdownSyntaxOption {
   value: EditorMarkdownSyntax
-  label: string
-  description: string
 }
 
 const MARKDOWN_SYNTAX_OPTIONS: MarkdownSyntaxOption[] = [
   {
     value: 'hide',
-    label: 'Hide',
-    description: 'Always hidden',
   },
   {
     value: 'hybrid',
-    label: 'Hybrid',
-    description: 'Only around the cursor',
   },
   {
     value: 'show',
-    label: 'Show',
-    description: 'Always visible',
   },
 ]
 
 interface TextSizeOption {
   value: EditorTextSize
-  label: string
-  description: string
 }
 
 const TEXT_SIZE_OPTIONS: TextSizeOption[] = [
   {
     value: 'small',
-    label: 'Small',
-    description: 'Compact',
   },
   {
     value: 'medium',
-    label: 'Medium',
-    description: 'Default',
   },
   {
     value: 'large',
-    label: 'Large',
-    description: 'Comfortable',
   },
 ]
 
 export function EditorSection(): ReactElement {
+  const { t } = useTranslation()
   const { settings, updateSettings } = useSettings()
 
   return (
     <SettingsSection id="editor">
       <SettingsField
-        legend="Markdown syntax"
-        description="How literal markdown characters (**, `, etc.) are displayed while editing."
+        legend={t('settings.editor.markdownSyntax')}
+        description={t('settings.editor.markdownSyntaxDescription')}
       >
         <div className="mt-3 @container">
           <div className="grid grid-cols-1 gap-2 @xl:grid-cols-3">
@@ -82,10 +68,16 @@ export function EditorSection(): ReactElement {
                         selected && 'text-accent-soft-text',
                       )}
                     >
-                      {option.label}
+                      {t(`settings.editor.${option.value}`)}
                     </span>
                     <span className="mt-0.5 block text-xs text-text-muted">
-                      {option.description}
+                      {t(
+                        option.value === 'hide'
+                          ? 'settings.editor.alwaysHidden'
+                          : option.value === 'hybrid'
+                            ? 'settings.editor.cursorOnly'
+                            : 'settings.editor.alwaysVisible',
+                      )}
                     </span>
                   </span>
                   <input
@@ -104,8 +96,8 @@ export function EditorSection(): ReactElement {
       </SettingsField>
 
       <SettingsField
-        legend="Text size"
-        description="The reading size of the note editor."
+        legend={t('settings.editor.textSize')}
+        description={t('settings.editor.textSizeDescription')}
       >
         <div className="mt-3 @container">
           <div className="grid grid-cols-1 gap-2 @xl:grid-cols-3">
@@ -124,10 +116,16 @@ export function EditorSection(): ReactElement {
                         selected && 'text-accent-soft-text',
                       )}
                     >
-                      {option.label}
+                      {t(`settings.editor.${option.value}`)}
                     </span>
                     <span className="mt-0.5 block text-xs text-text-muted">
-                      {option.description}
+                      {t(
+                        option.value === 'small'
+                          ? 'settings.editor.compact'
+                          : option.value === 'medium'
+                            ? 'settings.editor.default'
+                            : 'settings.editor.comfortable',
+                      )}
                     </span>
                   </span>
                   <input
@@ -146,29 +144,29 @@ export function EditorSection(): ReactElement {
       </SettingsField>
 
       <SettingsSwitchField
-        legend="Full-width notes"
-        description="Stretch note text across the window with a small edge margin."
+        legend={t('settings.editor.fullWidth')}
+        description={t('settings.editor.fullWidthDescription')}
         checked={settings.editorFullWidth}
         onCheckedChange={(checked) => updateSettings({ editorFullWidth: checked })}
       />
 
       <SettingsSwitchField
-        legend="Spell check"
-        description="Underline misspelled words while you type."
+        legend={t('settings.editor.spellCheck')}
+        description={t('settings.editor.spellCheckDescription')}
         checked={settings.editorSpellCheck}
         onCheckedChange={(checked) => updateSettings({ editorSpellCheck: checked })}
       />
 
       <SettingsSwitchField
-        legend="Start with a bullet"
-        description="New and empty notes open with a single bullet point, ready to type."
+        legend={t('settings.editor.startBullet')}
+        description={t('settings.editor.startBulletDescription')}
         checked={settings.editorDefaultBullet}
         onCheckedChange={(checked) => updateSettings({ editorDefaultBullet: checked })}
       />
 
       <SettingsSwitchField
-        legend="Bullet after a heading"
-        description="Pressing Return at the end of a heading starts a new bullet."
+        legend={t('settings.editor.bulletAfterHeading')}
+        description={t('settings.editor.bulletAfterHeadingDescription')}
         checked={settings.editorBulletAfterHeading}
         onCheckedChange={(checked) => updateSettings({ editorBulletAfterHeading: checked })}
       />

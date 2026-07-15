@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { errorMessage, hasBridge, type GraphInfo } from '@reflect/core'
 import { useAudioMemoPipeline, type PendingAudioCapture } from '@/hooks/use-audio-memo-pipeline'
 import type { AudioMemoPhase } from '@/providers/audio-memo-provider'
@@ -86,9 +87,6 @@ const MobileAudioMemoContext = createContext<MobileAudioMemoContextValue | null>
 /** Auto-stop cap: bounds the transcription payload (desktop parity). */
 const MAX_DURATION_MS = 10 * 60_000
 
-const MIC_DENIED_REASON =
-  'Microphone access was denied. Allow it for Reflect in the Settings app.'
-
 interface MobileAudioMemoProviderProps {
   graph: GraphInfo
   children: ReactNode
@@ -98,6 +96,7 @@ export function MobileAudioMemoProvider({
   graph,
   children,
 }: MobileAudioMemoProviderProps): ReactElement {
+  const { t } = useTranslation()
   const [drawerOpen, setDrawerOpenState] = useState(false)
   /** True from the stop tap until the recorder hands over the file. */
   const [stopping, setStopping] = useState(false)
@@ -182,9 +181,11 @@ export function MobileAudioMemoProvider({
       await startRecorder()
       hapticImpactLight()
     } catch (cause) {
-      pipeline.reportError(isMicDeniedError(cause) ? MIC_DENIED_REASON : errorMessage(cause))
+      pipeline.reportError(
+        isMicDeniedError(cause) ? t('audioMemo.microphoneDeniedMobile') : errorMessage(cause),
+      )
     }
-  }, [available, startRecorder, pipeline, setDrawerOpen])
+  }, [available, startRecorder, pipeline, setDrawerOpen, t])
 
   /** Re-entry guard for the stop tap's await gap. */
   const stoppingRef = useRef(false)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useCommandState } from 'cmdk'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import { aiModelLabel, type AiModelOption, type AiProviderId } from '@reflect/core'
@@ -52,6 +53,7 @@ export function ModelCombobox({
   models,
   onChange,
 }: ModelComboboxProps): ReactElement {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [inputValue, setInputValue] = useState('')
   const filteredCountRef = useRef(models.length)
@@ -92,7 +94,7 @@ export function ModelCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          aria-label="Default model"
+          aria-label={t('settings.providers.defaultModel')}
           className="w-full justify-between font-normal"
         >
           <span className="truncate">{aiModelLabel(provider, value)}</span>
@@ -107,16 +109,14 @@ export function ModelCombobox({
         <Command>
           <FilterCountSync countRef={filteredCountRef} />
           <CommandInput
-            placeholder="Search or type a model name…"
+            placeholder={t('settings.providers.modelSearch')}
             value={inputValue}
             onValueChange={setInputValue}
             onKeyDown={handleKeyDown}
           />
           <CommandList>
             <CommandEmpty>
-              Press{' '}
-              <kbd className="rounded bg-muted px-1 py-0.5 font-mono text-xs">Enter</kbd>{' '}
-              to use &ldquo;{inputValue}&rdquo;
+              {t('settings.providers.useCustomModel', { model: inputValue })}
             </CommandEmpty>
             <CommandGroup>
               {models.map((model) => (

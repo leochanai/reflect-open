@@ -57,11 +57,16 @@ export interface CommandContext {
 export interface AppCommand {
   /** Stable id — the deep-link/CLI name (e.g. `nav.today`). */
   id: string
-  /** Palette display title. */
-  title: string
+  /** Palette display title, resolved lazily so a language switch is immediate. */
+  title: string | (() => string)
   /** Extra match terms for palette filtering. */
   keywords?: string[]
   /** Keymap-registry binding (app scope), e.g. `Mod-d`. */
   keybinding?: string
   run: (context: CommandContext) => void | Promise<void>
+}
+
+/** Resolve a command's current localized title. */
+export function commandTitle(command: AppCommand): string {
+  return typeof command.title === 'function' ? command.title() : command.title
 }

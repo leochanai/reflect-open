@@ -6,6 +6,8 @@ import { registerAppCommands } from '@/lib/commands/app-commands'
 import { initializeExceptionTelemetry } from '@/lib/exception-telemetry'
 import { installNativeMenu } from '@/lib/native-menu/menu'
 import { installTauriBridge } from '@/lib/tauri-bridge'
+import { DEFAULT_APP_LANGUAGE, applyAppLanguage } from '@/i18n/i18n'
+import { LocaleProvider } from '@/i18n/locale-provider'
 import { PlatformRoot, warmPlatformRoot } from '@/platform-root'
 import { EditorFullWidthEffect } from '@/providers/editor-full-width'
 import { EditorTextSizeEffect } from '@/providers/editor-text-size'
@@ -15,6 +17,9 @@ import '@/styles/index.css'
 
 const reactRootOptions = initializeExceptionTelemetry()
 installTauriBridge()
+// The product default is visible on the first React render. Settings hydration
+// may then apply an explicit English preference through LocaleProvider.
+applyAppLanguage(DEFAULT_APP_LANGUAGE)
 // Start the platform resolve + surface-chunk fetch (and, on mobile, the
 // iCloud-container resolve) now, ahead of React's first render — the lazy
 // gate in PlatformRoot would otherwise serialize all of it behind the mount.
@@ -36,11 +41,13 @@ createRoot(rootElement, reactRootOptions).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
-        <EditorFullWidthEffect />
-        <EditorTextSizeEffect />
-        <ThemeProvider>
-          <PlatformRoot />
-        </ThemeProvider>
+        <LocaleProvider>
+          <EditorFullWidthEffect />
+          <EditorTextSizeEffect />
+          <ThemeProvider>
+            <PlatformRoot />
+          </ThemeProvider>
+        </LocaleProvider>
       </SettingsProvider>
     </QueryClientProvider>
   </StrictMode>,

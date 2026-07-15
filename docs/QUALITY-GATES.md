@@ -109,6 +109,13 @@ is incomplete.
   overlays, long content, system scrollbars, or larger text are present.
 - Sync and recovery language stays in user terms; low-level diagnostics are
   progressive disclosure.
+- A fresh install renders the shared macOS/iOS interface in Simplified Chinese;
+  switching to English persists and updates React chrome, native menus, dates,
+  overlays, status/recovery copy, and accessibility labels without exposing raw
+  translation keys.
+- Language changes do not rewrite existing Markdown, graph names, paths, or
+  other durable user content. Locale-aware app seeds are verified only at their
+  creation boundary.
 - Provider/model configuration does not dominate the note, composer, result,
   citation, or recovery action.
 - Changes to a shared input or overlay primitive check sibling consumers and

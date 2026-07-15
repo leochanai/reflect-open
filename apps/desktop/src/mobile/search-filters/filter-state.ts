@@ -1,4 +1,6 @@
 import { format } from 'date-fns'
+import { currentDateLocale } from '@/i18n/date-locale'
+import { appI18n } from '@/i18n/i18n'
 import {
   foldTag,
   parseSearchQuery,
@@ -173,11 +175,16 @@ export function searchPlanFor(parsed: ParsedSearchQuery): FilteredSearchOptions 
 /** The updated-at badge's relative presets. */
 export type UpdatedPreset = 'today' | 'week' | 'month'
 
-export const UPDATED_PRESETS: readonly { preset: UpdatedPreset; label: string }[] = [
-  { preset: 'today', label: 'Today' },
-  { preset: 'week', label: 'Last 7 days' },
-  { preset: 'month', label: 'Last 30 days' },
-]
+export const UPDATED_PRESETS: readonly UpdatedPreset[] = ['today', 'week', 'month']
+
+/** Localized label for an updated-at preset. */
+export function updatedPresetLabel(preset: UpdatedPreset): string {
+  return preset === 'today'
+    ? appI18n.t('searchFilters.today')
+    : preset === 'week'
+      ? appI18n.t('searchFilters.lastWeek')
+      : appI18n.t('searchFilters.lastMonth')
+}
 
 /** Epoch ms of the local start of `now`'s day, shifted by `days`. */
 function localDayStartMs(now: Date, days: number): number {
@@ -187,7 +194,7 @@ function localDayStartMs(now: Date, days: number): number {
 /** Resolve a relative preset against `now` (injectable for tests). */
 export function updatedPresetFilter(preset: UpdatedPreset, now: Date = new Date()): UpdatedFilter {
   const days = preset === 'today' ? 0 : preset === 'week' ? -6 : -29
-  const label = UPDATED_PRESETS.find((entry) => entry.preset === preset)!.label
+  const label = updatedPresetLabel(preset)
   return { label, afterMs: localDayStartMs(now, days), beforeMs: null }
 }
 
@@ -208,14 +215,15 @@ export function updatedRangeFilter(fromIso: string, toIso: string): UpdatedFilte
   if (from === null && to === null) {
     return null
   }
-  const dayLabel = (iso: string): string => format(isoDayStartMs(iso), 'MMM d')
+  const dayLabel = (iso: string): string =>
+    format(isoDayStartMs(iso), 'MMM d', { locale: currentDateLocale() })
   const label =
     from !== null && to !== null
       ? `${dayLabel(from)} – ${dayLabel(to)}`
       : from !== null
-        ? `Since ${dayLabel(from)}`
+        ? appI18n.t('searchFilters.since', { date: dayLabel(from) })
         : // The empty-both case returned above, so `to` is set here.
-          `Until ${dayLabel(to!)}`
+          appI18n.t('searchFilters.until', { date: dayLabel(to!) })
   return {
     label,
     afterMs: from === null ? null : isoDayStartMs(from),

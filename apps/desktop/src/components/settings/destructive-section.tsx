@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { errorMessage } from '@reflect/core'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,6 +16,7 @@ import { SettingsField } from './field'
 import { SettingsSection } from './section'
 
 export function DestructiveSection(): ReactElement {
+  const { t } = useTranslation()
   const { graph, forget, deleteGraph } = useGraph()
   const [confirming, setConfirming] = useState(false)
   const [forgetting, setForgetting] = useState(false)
@@ -67,8 +69,8 @@ export function DestructiveSection(): ReactElement {
     <>
       <SettingsSection id="destructive">
         <SettingsField
-          legend="Saved graph"
-          description="Forget this graph. Files stay on disk."
+          legend={t('settings.destructive.savedGraph')}
+          description={t('settings.destructive.savedGraphDescription')}
         >
           <div className="mt-3 flex justify-start">
             <Button
@@ -78,13 +80,13 @@ export function DestructiveSection(): ReactElement {
               disabled={graph === null || forgetting}
               onClick={() => setConfirming(true)}
             >
-              Forget graph
+              {t('settings.destructive.forget')}
             </Button>
           </div>
         </SettingsField>
         <SettingsField
-          legend="Delete graph"
-          description="Move this graph and all of its notes to the trash."
+          legend={t('settings.destructive.deleteTitle')}
+          description={t('settings.destructive.deleteDescription')}
         >
           <div className="mt-3 flex justify-start">
             <Button
@@ -94,7 +96,7 @@ export function DestructiveSection(): ReactElement {
               disabled={graph === null || deleting}
               onClick={openDeleteDialog}
             >
-              Delete graph
+              {t('settings.destructive.deleteTitle')}
             </Button>
           </div>
         </SettingsField>
@@ -102,20 +104,24 @@ export function DestructiveSection(): ReactElement {
 
       <Dialog open={confirming} onOpenChange={(open) => !forgetting && setConfirming(open)}>
         <DialogContent>
-          <DialogTitle>Forget graph?</DialogTitle>
+          <DialogTitle>{t('settings.destructive.forgetConfirm')}</DialogTitle>
           <DialogDescription className="min-w-0">
-            Remove{' '}
-            <span className="font-mono text-text [overflow-wrap:anywhere]">{graphId}</span> from
-            saved graphs. Files stay on disk.
+            <Trans
+              i18nKey="settings.destructive.forgetDescription"
+              values={{ graph: graphId }}
+              components={{
+                graph: <span className="font-mono text-text [overflow-wrap:anywhere]" />,
+              }}
+            />
           </DialogDescription>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost" disabled={forgetting}>
-                Cancel
+                {t('common.cancel')}
               </Button>
             </DialogClose>
             <Button variant="destructive" disabled={forgetting} onClick={() => void forgetGraph()}>
-              {forgetting ? 'Forgetting…' : 'Forget graph'}
+              {forgetting ? t('settings.destructive.forgetting') : t('settings.destructive.forget')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -126,15 +132,19 @@ export function DestructiveSection(): ReactElement {
         onOpenChange={(open) => !deleting && setConfirmingDelete(open)}
       >
         <DialogContent>
-          <DialogTitle>Delete graph?</DialogTitle>
+          <DialogTitle>{t('settings.destructive.deleteConfirm')}</DialogTitle>
           <DialogDescription className="min-w-0">
-            Move{' '}
-            <span className="font-mono text-text [overflow-wrap:anywhere]">{graphId}</span> and
-            all of its notes to the trash. Type{' '}
-            <span className="font-mono text-text">{graphName}</span> to confirm.
+            <Trans
+              i18nKey="settings.destructive.deleteConfirmDescription"
+              values={{ graph: graphId, name: graphName }}
+              components={{
+                graph: <span className="font-mono text-text [overflow-wrap:anywhere]" />,
+                name: <span className="font-mono text-text" />,
+              }}
+            />
           </DialogDescription>
           <Input
-            aria-label="Graph name"
+            aria-label={t('settings.destructive.graphName')}
             placeholder={graphName}
             value={deleteName}
             autoComplete="off"
@@ -156,7 +166,7 @@ export function DestructiveSection(): ReactElement {
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost" disabled={deleting}>
-                Cancel
+                {t('common.cancel')}
               </Button>
             </DialogClose>
             <Button
@@ -164,7 +174,7 @@ export function DestructiveSection(): ReactElement {
               disabled={!nameConfirmed || deleting}
               onClick={() => void deleteGraphToTrash()}
             >
-              {deleting ? 'Deleting…' : 'Delete graph'}
+              {deleting ? t('settings.destructive.deleting') : t('settings.destructive.deleteTitle')}
             </Button>
           </DialogFooter>
         </DialogContent>

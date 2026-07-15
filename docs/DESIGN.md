@@ -101,6 +101,23 @@ Tauri config and this file must change together.
 Simulator dimensions are representative. Real-device behavior, safe-area
 insets, keyboard frames, and native accessibility output have final authority.
 
+### Language and localization
+
+- Simplified Chinese is the default interface language; English is selectable
+  from Settings on both macOS and iOS.
+- A language change updates navigation, commands, native menus, dates, status,
+  recovery copy, overlays, placeholders, and accessibility labels as one
+  coherent surface.
+- Brand names, provider/model identifiers, repository coordinates, shortcuts,
+  and user-authored content remain literal where translation would change
+  meaning. Raw provider or OS error detail may remain in its source language,
+  but the surrounding state and recovery action are localized.
+- Switching language must not rewrite existing Markdown or rename an existing
+  graph. New app-seeded content may use the active language at creation time.
+- Validate both languages at compact desktop and phone widths. Controls wrap,
+  reflow, or widen within their existing hierarchy; critical actions and
+  accessible names never rely on truncated text.
+
 ## Spatial model
 
 Treat these as separate layout boundaries:

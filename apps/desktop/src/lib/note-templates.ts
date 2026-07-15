@@ -14,6 +14,7 @@ import { moveNoteCarryingSession } from '@/editor/move-note'
 import type { NoteEditorHandle } from '@/editor/note-editor'
 import { openSession } from '@/editor/open-documents'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * Note templates (docs/porting/note-templates.md): markdown files under
@@ -42,14 +43,16 @@ export async function insertTemplate(
   editor: Pick<NoteEditorHandle, 'insertMarkdown' | 'focus'> | null,
 ): Promise<void> {
   if (editor === null) {
-    startOperation('Inserting template').fail('No open note to insert into')
+    startOperation(appI18n.t('operations.insertingTemplate')).fail(
+      appI18n.t('errors.noOpenNote'),
+    )
     return
   }
   try {
     editor.insertMarkdown(await templateBody(path))
     editor.focus()
   } catch (cause) {
-    startOperation('Inserting template').fail(errorMessage(cause))
+    startOperation(appI18n.t('operations.insertingTemplate')).fail(errorMessage(cause))
   }
 }
 

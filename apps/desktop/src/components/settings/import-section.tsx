@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { open } from '@tauri-apps/plugin-dialog'
 import { FileArchive } from 'lucide-react'
 import { SettingsField } from '@/components/settings/field'
@@ -13,6 +14,7 @@ import { useV1Import } from '@/providers/v1-import-provider'
  * navigating away from settings doesn't interrupt it.
  */
 export function ImportSection(): ReactElement {
+  const { t } = useTranslation()
   const { state, startImport } = useV1Import()
   const running = state.phase === 'running'
 
@@ -20,8 +22,8 @@ export function ImportSection(): ReactElement {
     const result = await open({
       multiple: false,
       directory: false,
-      title: 'Import Reflect V1 export',
-      filters: [{ name: 'Zip archives', extensions: ['zip'] }],
+      title: t('settings.import.pickerTitle'),
+      filters: [{ name: t('settings.import.zipArchives'), extensions: ['zip'] }],
     })
     const path = typeof result === 'string' ? result : null
     if (path === null) {
@@ -33,8 +35,8 @@ export function ImportSection(): ReactElement {
   return (
     <SettingsSection id="import">
       <SettingsField
-        legend="Reflect V1"
-        description="Choose the .zip export from Reflect V1. Its notes and attachments are added to this graph; nothing already here is replaced."
+        legend={t('settings.import.title')}
+        description={t('settings.import.description')}
       >
         <div className="mt-2">
           <Button
@@ -45,7 +47,7 @@ export function ImportSection(): ReactElement {
             onClick={() => void chooseAndImport()}
           >
             <FileArchive aria-hidden strokeWidth={1.75} />
-            {running ? 'Importing...' : 'Import zip...'}
+            {running ? t('settings.import.importing') : t('settings.import.action')}
           </Button>
         </div>
       </SettingsField>

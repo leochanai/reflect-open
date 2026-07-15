@@ -3,6 +3,7 @@ import { assetFileName, errorMessage, importAsset } from '@reflect/core'
 import { noteEditorHandleFor } from '@/editor/editor-handle-registry'
 import type { CommandContext } from '@/lib/commands/types'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 
 function basenameOf(sourcePath: string): string {
   const segments = sourcePath.split(/[/\\]/)
@@ -35,7 +36,7 @@ export async function attachFilesToNote(context: CommandContext): Promise<void> 
   if (noteEditorHandleFor(notePath) === null) {
     return
   }
-  const picked = await open({ multiple: true, title: 'Attach files' })
+  const picked = await open({ multiple: true, title: appI18n.t('fileDialogs.attachFiles') })
   if (picked === null) {
     return
   }
@@ -81,6 +82,6 @@ export async function attachFilesToNote(context: CommandContext): Promise<void> 
   if (problems.length > 0) {
     // Command dispatch has no error channel of its own — surface everything
     // that went wrong as one failed operation, like other background work.
-    startOperation('Attaching file').fail(problems.join('; '))
+    startOperation(appI18n.t('operations.attachingFile')).fail(problems.join('; '))
   }
 }

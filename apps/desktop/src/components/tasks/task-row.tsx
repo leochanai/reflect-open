@@ -5,6 +5,7 @@ import {
   type MutableRefObject,
   type ReactElement,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Circle, CircleCheck } from 'lucide-react'
 import type { OpenTask } from '@reflect/core'
 import { formatDayLabel } from '@/lib/dates'
@@ -89,12 +90,13 @@ export function TaskRow({
   convertControllerRef,
   onOpen,
 }: TaskRowProps): ReactElement {
+  const { t } = useTranslation()
   const { settings } = useSettings()
   const { toggle, isPending } = useTaskCheckboxToggle(task)
   const checkboxToggleControllerRef = useRef<(() => void) | null>(null)
   const checkboxPending = isPending || taskActionPending
   const done = task.checked
-  const label = task.text || 'Empty task'
+  const label = task.text || t('tasks.emptyTask')
   const selectFromKeyboard = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key !== 'Enter' && event.key !== ' ') {
       return
@@ -129,7 +131,7 @@ export function TaskRow({
       <button
         type="button"
         data-task-row
-        aria-label={task.checked ? `Reopen: ${label}` : `Complete: ${label}`}
+        aria-label={task.checked ? t('tasks.reopen', { label }) : t('tasks.complete', { label })}
         disabled={checkboxPending}
         onClick={(event) => {
           event.stopPropagation()

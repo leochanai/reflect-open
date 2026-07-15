@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { foldTag, isTagName } from '@reflect/core'
 import { X } from 'lucide-react'
 import { useSettings } from '@/providers/settings-provider'
@@ -20,6 +21,7 @@ function normalizeTagInput(value: string): string {
  * here hides the tab, never the notes.
  */
 export function AllNotesSection(): ReactElement {
+  const { t } = useTranslation()
   const { settings, updateSettings } = useSettings()
   const [draft, setDraft] = useState('')
   const [draftError, setDraftError] = useState<string | null>(null)
@@ -34,9 +36,7 @@ export function AllNotesSection(): ReactElement {
     // pin that fails it would be a forever-empty filter — reject it here,
     // keeping the draft so the user can fix it.
     if (!isTagName(tag)) {
-      setDraftError(
-        `"${tag}" can't be a tag — tags start with a letter and use letters, numbers, /, _ or -.`,
-      )
+      setDraftError(t('settings.allNotes.invalidTag', { tag }))
       return
     }
     setDraft('')
@@ -53,8 +53,8 @@ export function AllNotesSection(): ReactElement {
   return (
     <SettingsSection id="all-notes">
       <SettingsField
-        legend="Filter tags"
-        description="Tags pinned as one-click filters at the top of the All Notes screen."
+        legend={t('settings.allNotes.filterTags')}
+        description={t('settings.allNotes.description')}
       >
         <ul className="mt-3 flex flex-wrap items-center gap-1.5">
           {tags.map((tag) => (
@@ -65,7 +65,7 @@ export function AllNotesSection(): ReactElement {
               #{tag}
               <button
                 type="button"
-                aria-label={`Remove ${tag}`}
+                aria-label={t('settings.allNotes.removeTag', { tag })}
                 onClick={() => removeTag(tag)}
                 className="rounded-full p-0.5 text-text-muted transition-colors duration-100 hover:bg-border hover:text-text"
               >
@@ -75,7 +75,7 @@ export function AllNotesSection(): ReactElement {
           ))}
           {tags.length === 0 ? (
             <li className="text-[13px] text-text-muted">
-              No pinned tags — the screen shows only the All tab and the Custom menu.
+              {t('settings.allNotes.noPinnedTags')}
             </li>
           ) : null}
         </ul>
@@ -93,16 +93,16 @@ export function AllNotesSection(): ReactElement {
               setDraft(event.target.value)
               setDraftError(null)
             }}
-            aria-label="Add filter tag"
+            aria-label={t('settings.allNotes.addLabel')}
             aria-invalid={draftError !== null}
-            placeholder="Add a tag (e.g. book)"
+            placeholder={t('settings.allNotes.placeholder')}
             className="w-full max-w-60 rounded-[7px] border border-border-strong bg-input-bg px-2.5 py-1.5 text-sm text-text shadow-input placeholder:text-text-muted"
           />
           <button
             type="submit"
             className="rounded-[7px] border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-text-secondary shadow-input transition-colors duration-100 hover:bg-surface-hover hover:text-text"
           >
-            Add
+            {t('common.add')}
           </button>
         </form>
         {draftError !== null ? (

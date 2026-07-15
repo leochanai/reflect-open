@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import type { TaskFilters } from '@/lib/tasks/task-filters'
@@ -12,12 +13,8 @@ interface TaskFiltersDrawerProps {
   toggle: (key: keyof TaskFilters) => void
 }
 
-const BUCKETS: ReadonlyArray<{ key: keyof TaskFilters; label: string }> = [
-  { key: 'pinned', label: 'Pinned notes' },
-  { key: 'current', label: 'Current' },
-  { key: 'overdue', label: 'Overdue' },
-  { key: 'upcoming', label: 'Upcoming' },
-  { key: 'other', label: 'Other notes' },
+const BUCKETS: ReadonlyArray<Exclude<keyof TaskFilters, 'archived'>> = [
+  'pinned', 'current', 'overdue', 'upcoming', 'other',
 ]
 
 /**
@@ -33,17 +30,29 @@ export function TaskFiltersDrawer({
   filters,
   toggle,
 }: TaskFiltersDrawerProps): ReactElement {
+  const { t } = useTranslation()
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent aria-label="Task filters">
-        <DrawerTitle>Task filters</DrawerTitle>
+      <DrawerContent aria-label={t('tasks.filters')}>
+        <DrawerTitle>{t('tasks.filters')}</DrawerTitle>
         <div className="flex flex-col">
-          {BUCKETS.map(({ key, label }) => (
-            <FilterRow key={key} label={label} checked={filters[key]} onToggle={() => toggle(key)} />
+          {BUCKETS.map((key) => (
+            <FilterRow
+              key={key}
+              label={
+                key === 'pinned' ? t('tasks.pinnedNotes')
+                : key === 'current' ? t('tasks.groupCurrent')
+                : key === 'overdue' ? t('tasks.groupOverdue')
+                : key === 'upcoming' ? t('tasks.groupUpcoming')
+                : t('tasks.otherNotes')
+              }
+              checked={filters[key]}
+              onToggle={() => toggle(key)}
+            />
           ))}
           <div className="my-1 border-t border-border" />
           <FilterRow
-            label="Show archived"
+            label={t('tasks.showArchivedShort')}
             checked={filters.archived}
             onToggle={() => toggle('archived')}
           />

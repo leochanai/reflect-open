@@ -1,6 +1,7 @@
 import { memo, type ReactElement } from 'react'
 import { format } from 'date-fns'
 import { addDaysIso, parseIsoDate } from '@/lib/dates'
+import { currentDateLocale } from '@/i18n/date-locale'
 import { cn } from '@/lib/utils'
 import { hapticImpactLight } from '@/mobile/haptics'
 
@@ -61,7 +62,9 @@ function WeekRowComponent({
           <button
             key={day}
             type="button"
-            aria-label={format(parseIsoDate(day), 'EEEE, MMMM do')}
+            aria-label={format(parseIsoDate(day), 'EEEE, MMMM do', {
+              locale: currentDateLocale(),
+            })}
             aria-current={selected ? 'date' : undefined}
             onClick={() => {
               hapticImpactLight()
@@ -70,7 +73,7 @@ function WeekRowComponent({
             className="relative flex flex-1 flex-col items-center gap-0.5 py-1"
           >
             <span className="text-[11px] font-medium text-text-muted">
-              {format(parseIsoDate(day), 'EEEEE')}
+              {format(parseIsoDate(day), 'EEEEE', { locale: currentDateLocale() })}
             </span>
             <span
               className={cn(

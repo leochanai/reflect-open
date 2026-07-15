@@ -1,5 +1,6 @@
 import { format, isSameDay, isSameWeek, parse } from 'date-fns'
 import type { DateFormat, TimeFormat } from '@reflect/core'
+import { currentDateLocale } from '@/i18n/date-locale'
 
 /**
  * The app's date layer (Plan 06). Daily notes are keyed by **local** calendar
@@ -32,11 +33,11 @@ export function todayIso(): string {
 export function formatDayLabel(date: string, dateFormat: DateFormat): string {
   switch (dateFormat) {
     case 'dmy':
-      return format(parseIsoDate(date), 'EEE, do MMMM, yyyy')
+      return format(parseIsoDate(date), 'EEE, do MMMM, yyyy', { locale: currentDateLocale() })
     case 'iso':
       return date
     case 'mdy':
-      return format(parseIsoDate(date), 'EEE, MMMM do, yyyy')
+      return format(parseIsoDate(date), 'EEE, MMMM do, yyyy', { locale: currentDateLocale() })
   }
 }
 
@@ -64,11 +65,11 @@ export function formatShortDate(date: string, dateFormat: DateFormat): string {
 export function formatFullDate(date: Date, dateFormat: DateFormat): string {
   switch (dateFormat) {
     case 'dmy':
-      return format(date, 'do MMMM, yyyy')
+      return format(date, 'do MMMM, yyyy', { locale: currentDateLocale() })
     case 'iso':
       return format(date, ISO_DATE_FORMAT)
     case 'mdy':
-      return format(date, 'MMMM do, yyyy')
+      return format(date, 'MMMM do, yyyy', { locale: currentDateLocale() })
   }
 }
 
@@ -77,7 +78,9 @@ export function formatFullDate(date: Date, dateFormat: DateFormat): string {
  * `20:22` for `24h`. Every time the app displays goes through this.
  */
 export function formatTimeOfDay(date: Date, timeFormat: TimeFormat): string {
-  return format(date, timeFormat === '24h' ? 'HH:mm' : 'h:mmaaa')
+  return format(date, timeFormat === '24h' ? 'HH:mm' : 'h:mmaaa', {
+    locale: currentDateLocale(),
+  })
 }
 
 /**
@@ -105,7 +108,7 @@ export function formatRecencyLabel(
     return formatTimeOfDay(date, prefs.timeFormat)
   }
   if (isSameWeek(date, now)) {
-    return format(date, 'EEE')
+    return format(date, 'EEE', { locale: currentDateLocale() })
   }
   switch (prefs.dateFormat) {
     case 'dmy':

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setIndexProgress } from '@/lib/index-progress'
+import { applyAppLanguage } from '@/i18n/i18n'
 import { publishKeyboardHeight } from '@/mobile/use-keyboard'
 import { IndexProgressPill } from './index-progress-pill'
 
@@ -31,6 +32,13 @@ describe('IndexProgressPill', () => {
     setIndexProgress({ done: 160, total: 7_000, worked: 160 })
     render(<IndexProgressPill />)
     expect(screen.getByRole('status').textContent).toContain('160 of 7,000')
+  })
+
+  it('localizes first-index progress in Chinese', () => {
+    applyAppLanguage('zh-CN')
+    setIndexProgress({ done: 160, total: 7_000, worked: 160 })
+    render(<IndexProgressPill />)
+    expect(screen.getByRole('status').textContent).toContain('正在准备笔记… 160 / 7,000')
   })
 
   it('stays hidden below the work threshold — a routine sync of a few notes', () => {

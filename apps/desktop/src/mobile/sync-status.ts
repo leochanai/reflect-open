@@ -1,4 +1,5 @@
 import type { BackupState } from '@/lib/backup-controller'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * The plain-language sync status mobile shows (Plan 19, step 10). The phone
@@ -38,23 +39,21 @@ export function mobileSyncStatus(
   }
   const status = backup.status
   if (status.state === 'syncing') {
-    return { label: 'Syncing', tone: 'active', detail: null }
+    return { label: appI18n.t('mobile.syncing'), tone: 'active', detail: null }
   }
   if (conflictCount > 0) {
     return {
-      label: 'Needs review',
+      label: appI18n.t('mobile.needsReview'),
       tone: 'attention',
       detail:
-        conflictCount === 1
-          ? 'A note was edited on two devices at once — open it to choose what to keep.'
-          : `${conflictCount} notes were edited on two devices at once — open them to choose what to keep.`,
+        appI18n.t('mobile.conflictDetail', { count: conflictCount }),
     }
   }
   if (status.state === 'error') {
-    return { label: 'Needs attention', tone: 'attention', detail: status.message }
+    return { label: appI18n.t('mobile.needsAttention'), tone: 'attention', detail: status.message }
   }
   if (status.state === 'offline') {
-    return { label: 'Offline', tone: 'attention', detail: status.message }
+    return { label: appI18n.t('mobile.offline'), tone: 'attention', detail: status.message }
   }
-  return { label: 'Backed up', tone: 'ok', detail: null }
+  return { label: appI18n.t('mobile.backedUp'), tone: 'ok', detail: null }
 }

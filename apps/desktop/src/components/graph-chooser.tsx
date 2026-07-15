@@ -1,4 +1,5 @@
 import { useId, useState, type ReactElement, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { hasBridge, icloudStatus } from '@reflect/core'
 import { Cloud, Folder, FolderPlus } from 'lucide-react'
@@ -31,6 +32,7 @@ function isIcloudCapablePlatform(): boolean {
  * folders.
  */
 export function GraphChooser(): ReactElement {
+  const { t } = useTranslation()
   const { recents, error, pickAndOpen, openRecent, createAt, forget } = useGraph()
   const { colorFor } = useGraphColors()
   const icloudCapable = isIcloudCapablePlatform()
@@ -38,9 +40,9 @@ export function GraphChooser(): ReactElement {
   return (
     <ChooserShell>
       <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-text">Welcome to Reflect</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-text">{t('graphChooser.welcome')}</h1>
         <p className="text-sm text-text-secondary">
-          Your notes are plain markdown files. Choose where to keep them.
+          {t('graphChooser.description')}
         </p>
       </div>
 
@@ -56,9 +58,9 @@ export function GraphChooser(): ReactElement {
         <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
           <CardHeader
             icon={<Folder aria-hidden className="size-4" strokeWidth={1.75} />}
-            title="A folder you choose"
+            title={t('graphChooser.folderTitle')}
           >
-            Keep notes in any folder on this {icloudCapable ? 'Mac' : 'computer'}.
+            {t(icloudCapable ? 'graphChooser.folderDescriptionMac' : 'graphChooser.folderDescriptionComputer')}
           </CardHeader>
           <Button
             type="button"
@@ -67,7 +69,7 @@ export function GraphChooser(): ReactElement {
             onClick={() => void pickAndOpen()}
           >
             <FolderPlus aria-hidden strokeWidth={1.75} />
-            Choose a folder…
+            {t('graphChooser.chooseFolder')}
           </Button>
         </section>
       </div>
@@ -80,7 +82,7 @@ export function GraphChooser(): ReactElement {
 
       {recents.length > 0 ? (
         <div className="mx-auto w-full max-w-sm space-y-2">
-          <p className="px-2 text-2xs font-medium tracking-wide text-text-muted">Recent</p>
+          <p className="px-2 text-2xs font-medium tracking-wide text-text-muted">{t('graphChooser.recent')}</p>
           <ul className="space-y-px">
             {recents.map((recent) => {
               const color = colorFor(recent.root)
@@ -112,10 +114,10 @@ export function GraphChooser(): ReactElement {
                     variant="ghost"
                     size="xs"
                     onClick={() => void forget(recent.root)}
-                    aria-label={`Forget ${recent.name}`}
+                    aria-label={t('graphChooser.forgetLabel', { name: recent.name })}
                     className="shrink-0 text-text-muted opacity-0 transition-opacity duration-100 hover:text-text-secondary group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100"
                   >
-                    Forget
+                    {t('graphChooser.forget')}
                   </Button>
                 </li>
               )
@@ -195,6 +197,7 @@ function IcloudCard({
   openRecent: (root: string) => Promise<boolean>
   createAt: (root: string) => Promise<boolean>
 }): ReactElement {
+  const { t } = useTranslation()
   const [typedName, setTypedName] = useState<string | null>(null)
   const [busy, setBusy] = useState<IcloudBusy>(null)
   const nameId = useId()
@@ -211,7 +214,7 @@ function IcloudCard({
   // list the row starts empty — a prefilled default would collide with the
   // usual first graph ("Notes") and paint the screen invalid before the
   // user touched it.
-  const name = typedName ?? (existing.length > 0 ? '' : 'Notes')
+  const name = typedName ?? (existing.length > 0 ? '' : t('graphChooser.defaultName'))
   const cleanName = cleanGraphName(name)
   // macOS folder names are case-insensitive — a same-named create would
   // land inside the existing graph instead of next to it.
@@ -238,17 +241,17 @@ function IcloudCard({
     <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-sm">
       <CardHeader
         icon={<Cloud aria-hidden className="size-4" strokeWidth={1.75} />}
-        title="iCloud"
-        badge={<Badge variant="secondary">Recommended</Badge>}
+        title={t('graphChooser.icloud')}
+        badge={<Badge variant="secondary">{t('graphChooser.recommended')}</Badge>}
         tinted
       >
         {existing.length > 0
-          ? 'Open an existing graph from iCloud Drive.'
+          ? t('graphChooser.openExisting')
           : available
-            ? 'Syncs across your Mac and iPhone. Backed up automatically.'
+            ? t('graphChooser.availableDescription')
             : status === undefined
-              ? 'Checking iCloud…'
-              : 'Sign in to iCloud on this Mac to sync your notes across devices.'}
+              ? t('graphChooser.checking')
+              : t('graphChooser.unavailable')}
       </CardHeader>
       {existing.length > 0 ? (
         <ul className="space-y-1.5">
@@ -266,7 +269,7 @@ function IcloudCard({
                 ) : (
                   <Cloud aria-hidden strokeWidth={1.75} />
                 )}
-                <span className="truncate">{graphNameFromRoot(root, 'your notes')}</span>
+                <span className="truncate">{graphNameFromRoot(root, t('graphChooser.defaultFallback'))}</span>
               </Button>
             </li>
           ))}
@@ -276,11 +279,11 @@ function IcloudCard({
         // Compact create row under the list: a new graph next to the
         // existing ones is the secondary action here, not the headline.
         <div className="mt-auto space-y-2">
-          <ChooserDivider>or create new graph</ChooserDivider>
+          <ChooserDivider>{t('graphChooser.createDivider')}</ChooserDivider>
           <div className="flex gap-2">
             <Input
-              aria-label="Name"
-              placeholder="New name"
+              aria-label={t('graphChooser.name')}
+              placeholder={t('graphChooser.newName')}
               value={name}
               disabled={pending}
               aria-invalid={nameTaken}
@@ -299,18 +302,18 @@ function IcloudCard({
               onClick={() => void create()}
             >
               {busy === 'create' ? <Spinner /> : null}
-              Create
+              {t('graphChooser.create')}
             </Button>
           </div>
           {nameTaken ? (
-            <p className="text-xs text-destructive">That name already exists in iCloud Drive.</p>
+            <p className="text-xs text-destructive">{t('graphChooser.nameTaken')}</p>
           ) : null}
         </div>
       ) : (
         <div className="mt-auto space-y-2">
           <div className="space-y-1.5">
             <label htmlFor={nameId} className="text-xs font-medium text-text-secondary">
-              Name
+              {t('graphChooser.name')}
             </label>
             <Input
               id={nameId}
@@ -331,7 +334,7 @@ function IcloudCard({
             onClick={() => void create()}
           >
             {busy === 'create' ? <Spinner /> : <Cloud aria-hidden strokeWidth={1.75} />}
-            {busy === 'create' ? 'Setting up…' : 'Create'}
+            {busy === 'create' ? t('graphChooser.settingUp') : t('graphChooser.create')}
           </Button>
         </div>
       )}

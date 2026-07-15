@@ -12,12 +12,11 @@ import {
   type MobileStorageKind,
 } from '@reflect/core'
 import { takeWarmMobileStorage } from '@/lib/mobile-boot-warm'
+import { appI18n } from '@/i18n/i18n'
 import { SETTINGS_QUERY_KEY, useSettings } from '@/providers/settings-provider'
 
 /** The graph directory created in the container for a fresh start — reads as
  * `iCloud Drive → Reflect → Notes` in Files/Finder. */
-const DEFAULT_ICLOUD_GRAPH_NAME = 'Notes'
-
 /**
  * Backoff for the onboarding-time container resolve. A failed lookup is
  * usually transient (network, first-run provisioning) — giving up on the
@@ -56,7 +55,7 @@ function storageRoot(
   return (
     byName ??
     info.icloudGraphRoots[0] ??
-    `${info.icloudDocumentsRoot}/${graphName === '' ? DEFAULT_ICLOUD_GRAPH_NAME : graphName}`
+    `${info.icloudDocumentsRoot}/${graphName === '' ? appI18n.t('graphChooser.defaultName') : graphName}`
   )
 }
 
@@ -268,7 +267,7 @@ export function useMobileGraphBoot(options: MobileGraphBootOptions): MobileGraph
           // silently start a second graph — park on an honest error until
           // iCloud is back.
           onParked(
-            'Your notes are stored in iCloud Drive, but iCloud isn’t available on this device. Sign in to iCloud in Settings, then reopen Reflect.',
+            appI18n.t('errors.mobileIcloudUnavailable'),
           )
           return
         }
@@ -297,8 +296,8 @@ export function useMobileGraphBoot(options: MobileGraphBootOptions): MobileGraph
       if (root === null) {
         throw new Error(
           kind === 'icloud'
-            ? 'iCloud Drive isn’t available on this device.'
-            : 'No graph folder available.',
+            ? appI18n.t('mobile.icloudUnavailable')
+            : appI18n.t('errors.noGraphFolder'),
         )
       }
       const shouldCreateIcloudRoot =
@@ -314,7 +313,7 @@ export function useMobileGraphBoot(options: MobileGraphBootOptions): MobileGraph
       // of landing on the dead-end open-failed screen.
       const opened = await openRecent(root)
       if (!opened) {
-        throw new Error('Couldn’t open your notes — please try again.')
+        throw new Error(appI18n.t('errors.openNotesFailed'))
       }
       setMobileStorageKind(kind)
       setNeedsOnboarding(false)

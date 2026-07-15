@@ -31,6 +31,7 @@ import {
   type GraphInfo,
 } from '@reflect/core'
 import { toChatAttachment, type ChatAttachment } from '@/lib/chat-attachments'
+import { appI18n } from '@/i18n/i18n'
 import { todayIso } from '@/lib/dates'
 import { isMobileSurface } from '@/lib/platform-surface'
 import { providerFetch } from '@/lib/provider-fetch'
@@ -289,7 +290,7 @@ export function ChatProvider({ graph, children }: ChatProviderProps): ReactEleme
         if (apiKey === null) {
           applyEvent({
             type: 'error',
-            message: 'No API key found for this provider — re-add it in Settings → AI providers.',
+            message: appI18n.t('editorUi.missingKey'),
             messages: [],
           })
           return
@@ -459,4 +460,3 @@ export function ChatProvider({ graph, children }: ChatProviderProps): ReactEleme
   )
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>
 }
-

@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Circle, CircleCheck } from 'lucide-react'
 import type { OpenTask } from '@reflect/core'
 import { TaskText } from '@/components/tasks/task-text'
@@ -27,9 +28,10 @@ interface MobileTaskRowProps {
  * on touch.
  */
 export function MobileTaskRow({ task, showSource, onEdit }: MobileTaskRowProps): ReactElement {
+  const { t } = useTranslation()
   const { settings } = useSettings()
   const { toggle, isPending } = useTaskCheckboxToggle(task)
-  const label = task.text || 'Empty task'
+  const label = task.text || t('tasks.emptyTask')
   const edit = (): void => onEdit(task)
 
   return (
@@ -39,7 +41,9 @@ export function MobileTaskRow({ task, showSource, onEdit }: MobileTaskRowProps):
     >
       <button
         type="button"
-        aria-label={task.checked ? `Reopen: ${label}` : `Complete: ${label}`}
+        aria-label={
+          task.checked ? t('tasks.reopen', { label }) : t('tasks.complete', { label })
+        }
         disabled={isPending}
         onClick={() => {
           hapticImpactLight()
@@ -62,7 +66,7 @@ export function MobileTaskRow({ task, showSource, onEdit }: MobileTaskRowProps):
       <div
         role="button"
         tabIndex={0}
-        aria-label={`Edit: ${label}`}
+        aria-label={t('tasks.editTaskLabel', { label })}
         onClick={edit}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {

@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Square } from 'lucide-react'
 import { RecordingPopover } from '@/components/audio-memo/recording-popover'
 import { MicIcon } from '@/components/icons/mic-icon'
@@ -17,6 +18,7 @@ import { useAudioMemo } from '@/providers/audio-memo-provider'
  * `aria-disabled` rather than `disabled` so the tooltip still fires.
  */
 export function AudioMemoButton(): ReactElement {
+  const { t } = useTranslation()
   const memo = useAudioMemo()
 
   if (memo.phase === 'idle' || memo.phase === 'requesting') {
@@ -26,7 +28,7 @@ export function AudioMemoButton(): ReactElement {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Record audio memo"
+            aria-label={t('audioMemo.record')}
             aria-disabled={!memo.available || undefined}
             onClick={() => {
               if (memo.available) {
@@ -42,7 +44,7 @@ export function AudioMemoButton(): ReactElement {
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          {memo.unavailableReason ?? 'Record audio memo'}
+          {memo.unavailableReason ?? t('audioMemo.record')}
         </TooltipContent>
       </Tooltip>
     )
@@ -55,7 +57,7 @@ export function AudioMemoButton(): ReactElement {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Record audio memo"
+            aria-label={t('audioMemo.record')}
             onClick={() => memo.toggle()}
             className="text-text-muted hover:text-text-secondary dark:hover:text-text"
           >
@@ -67,7 +69,7 @@ export function AudioMemoButton(): ReactElement {
     )
   }
 
-  const activeLabel = memo.phase === 'recording' ? 'Stop recording' : 'Discard audio memo'
+  const activeLabel = memo.phase === 'recording' ? t('audioMemo.stop') : t('audioMemo.discard')
 
   return (
     <Popover open>

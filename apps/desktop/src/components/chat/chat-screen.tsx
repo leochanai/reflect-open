@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { imageFilesFrom } from '@/lib/chat-attachments'
@@ -19,6 +20,7 @@ import { ChatTurnList } from './chat-turn-list'
  * shouldn't be required — and queues them as the next message's attachments.
  */
 export function ChatScreen(): ReactElement {
+  const { t } = useTranslation()
   const { providers, attachImages } = useChatSession()
   const { navigate } = useRouter()
 
@@ -27,13 +29,12 @@ export function ChatScreen(): ReactElement {
       <div className="flex h-full items-center justify-center px-6">
         <div className="flex max-w-sm flex-col items-center text-center">
           <MessageSquare aria-hidden strokeWidth={1.5} className="size-8 text-text-muted" />
-          <h2 className="mt-4 text-lg font-semibold text-text">Chat with your notes</h2>
+          <h2 className="mt-4 text-lg font-semibold text-text">{t('chat.title')}</h2>
           <p className="mt-2 text-sm text-text-muted">
-            Add an AI provider to start chatting. Reflect calls the provider directly with your
-            own key — it stays in the system keychain, and private notes are never sent.
+            {t('chat.providerDescription')}
           </p>
           <Button className="mt-5" onClick={() => navigate({ kind: 'settings' })}>
-            Add an AI provider
+            {t('chat.addProvider')}
           </Button>
         </div>
       </div>

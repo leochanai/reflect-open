@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { errorMessage } from '@reflect/core'
 import { Button } from '@/components/ui/button'
@@ -32,6 +33,7 @@ interface TemplateCreateForm {
 }
 
 export function TemplateCreateDialog({ context }: TemplateCreateDialogProps): ReactElement | null {
+  const { t } = useTranslation()
   const { createOpen, closeTemplateCreate } = useNoteTemplates()
   const { register, handleSubmit, formState } = useForm<TemplateCreateForm>({
     defaultValues: { name: '' },
@@ -68,9 +70,9 @@ export function TemplateCreateDialog({ context }: TemplateCreateDialogProps): Re
     >
       <DialogContent showCloseButton={false} className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>New template</DialogTitle>
+          <DialogTitle>{t('settings.templates.new')}</DialogTitle>
           <DialogDescription>
-            A markdown file in your graph's <code>templates/</code> folder.
+            {t('settings.templates.createDescription')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -81,11 +83,11 @@ export function TemplateCreateDialog({ context }: TemplateCreateDialogProps): Re
         >
           <Input
             autoFocus
-            placeholder="Template name"
+            placeholder={t('settings.templates.name')}
             autoComplete="off"
             spellCheck={false}
             {...register('name', {
-              validate: (value) => value.trim().length > 0 || 'Enter a name.',
+              validate: (value) => value.trim().length > 0 || t('settings.templates.enterName'),
             })}
           />
           {formState.errors.name ? (
@@ -98,10 +100,10 @@ export function TemplateCreateDialog({ context }: TemplateCreateDialogProps): Re
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" size="sm" onClick={closeTemplateCreate}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" size="sm" disabled={formState.isSubmitting}>
-              Create
+              {t('settings.templates.create')}
             </Button>
           </div>
         </form>

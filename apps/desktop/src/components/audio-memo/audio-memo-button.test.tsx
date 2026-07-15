@@ -2,6 +2,7 @@ import { cleanup, render, type RenderResult } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { applyAppLanguage } from '@/i18n/i18n'
 
 const memo = vi.hoisted(() => ({
   phase: 'idle' as 'idle' | 'requesting' | 'recording' | 'transcribing' | 'error',
@@ -111,6 +112,21 @@ describe('AudioMemoButton', () => {
     expect(memo.retry).toHaveBeenCalled()
     await userEvent.click(view.getByRole('button', { name: 'Discard' }))
     expect(memo.discard).toHaveBeenCalled()
+  })
+
+  it('localizes transcription progress and recovery actions in Chinese', () => {
+    applyAppLanguage('zh-CN')
+    memo.phase = 'transcribing'
+    const progress = renderButton()
+    expect(progress.getByText('正在转写…')).not.toBeNull()
+    progress.unmount()
+
+    memo.phase = 'error'
+    memo.error = 'provider down'
+    memo.canRetry = true
+    const recovery = renderButton()
+    expect(recovery.getByRole('button', { name: '重试' })).not.toBeNull()
+    expect(recovery.getByRole('button', { name: '丢弃' })).not.toBeNull()
   })
 
   it('a non-resumable failure hides Retry', () => {

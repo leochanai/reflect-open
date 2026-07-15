@@ -139,6 +139,17 @@ export const themePreferenceSchema = z.enum(['system', 'light', 'dark']).catch('
 export type ThemePreference = z.infer<typeof themePreferenceSchema>
 
 /**
+ * The language used by Reflect's first-party interface. This is a device-wide
+ * preference rather than graph data: switching graphs must not switch the app
+ * chrome, and no locale choice is written into the user's Markdown. Simplified
+ * Chinese is the product default; English remains available as the fallback
+ * language and for users who explicitly select it.
+ */
+export const appLanguageSchema = z.enum(['zh-CN', 'en-US']).catch('zh-CN')
+
+export type AppLanguage = z.infer<typeof appLanguageSchema>
+
+/**
  * How times of day are displayed throughout the app. `12h` (the default)
  * renders `8:22pm`; `24h` renders `20:22`. Display-only — stored timestamps
  * and daily-note keys are unaffected.
@@ -421,6 +432,7 @@ export const settingsSchema = z
     mobileStorage: mobileStorageKindSchema,
     mobileGraphName: mobileGraphNameSchema,
     theme: themePreferenceSchema,
+    appLanguage: appLanguageSchema,
     timeFormat: timeFormatSchema,
     dateFormat: dateFormatSchema,
     weekStartDay: weekStartDaySchema,

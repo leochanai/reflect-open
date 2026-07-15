@@ -10,6 +10,7 @@ import { asCompleted, asOpen, withoutTasks } from '@/lib/tasks/task-cache'
 import { taskKey } from '@/lib/tasks/task-identity'
 import { type TaskCacheSnapshot, useTaskCacheWriter } from '@/lib/tasks/use-task-cache'
 import { useGraph } from '@/providers/graph-provider'
+import { appI18n } from '@/i18n/i18n'
 
 interface ToggleTaskContext {
   snapshot: TaskCacheSnapshot
@@ -60,7 +61,11 @@ export function useTaskCheckboxAction(): TaskCheckboxAction {
       return { snapshot, wasRecentlyCompleted }
     },
     onError: (cause, { task }, context) => {
-      cache.rollback(context?.snapshot, task.checked ? 'Reopening task' : 'Completing task', cause)
+      cache.rollback(
+        context?.snapshot,
+        appI18n.t(task.checked ? 'operations.reopeningTask' : 'operations.completingTask'),
+        cause,
+      )
       if (task.checked && context?.wasRecentlyCompleted) {
         markRecentlyCompleted(root, [task])
       } else if (!task.checked) {

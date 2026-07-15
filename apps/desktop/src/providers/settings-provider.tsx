@@ -19,6 +19,7 @@ import {
   type Settings,
 } from '@reflect/core'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { setSettingsFlusher } from '@/lib/settings-flush'
 
 /**
@@ -232,7 +233,7 @@ export function SettingsProvider({ children }: SettingsProviderProps): ReactElem
   useEffect(() => {
     if (loadError && !loadErrorSurfaced.current) {
       loadErrorSurfaced.current = true
-      startOperation('Loading settings').fail(errorMessage(loadError))
+      startOperation(appI18n.t('operations.loadingSettings')).fail(errorMessage(loadError))
     }
   }, [loadError])
 
@@ -270,7 +271,7 @@ export function SettingsProvider({ children }: SettingsProviderProps): ReactElem
         // The in-memory value stays applied and `lastPersisted` still points
         // at the confirmed disk document, so the difference is retried later.
         // The failure is product status, not console noise.
-        startOperation('Saving settings').fail(errorMessage(error))
+        startOperation(appI18n.t('operations.savingSettings')).fail(errorMessage(error))
       })
     return persistQueue.current
   }, [])

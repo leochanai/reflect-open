@@ -7,6 +7,7 @@ import { insertedTaskRow } from '@/lib/tasks/task-insert-target'
 import { insertTargetForTask } from '@/lib/tasks/task-navigation'
 import { useTaskCacheWriter } from '@/lib/tasks/use-task-cache'
 import { useGraph } from '@/providers/graph-provider'
+import { appI18n } from '@/i18n/i18n'
 
 interface ContextInsertInput {
   readonly task: OpenTask
@@ -46,7 +47,8 @@ export function useTaskContextInsert(): TaskContextInsert {
       cache.patch(patch, patch)
       return snapshot
     },
-    onError: (cause, _variables, context) => cache.rollback(context, 'Adding task', cause),
+    onError: (cause, _variables, context) =>
+      cache.rollback(context, appI18n.t('operations.addingTask'), cause),
   })
 
   return {

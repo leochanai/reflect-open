@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MobileStorageInfo } from '@reflect/core'
+import { applyAppLanguage } from '@/i18n/i18n'
 import { MobileOnboardingScreen } from './onboarding-screen'
 
 const completeOnboarding = vi.hoisted(() => vi.fn(async (_kind: string, _root?: string) => {}))
@@ -44,6 +45,14 @@ describe('MobileOnboardingScreen', () => {
     await waitFor(() =>
       expect(completeOnboarding).toHaveBeenCalledWith('icloud', '/iCloud/Documents/Journal'),
     )
+  })
+
+  it('localizes the iCloud recommendation header in Chinese', () => {
+    applyAppLanguage('zh-CN')
+    render(<MobileOnboardingScreen />)
+
+    expect(screen.getByRole('heading', { name: 'iCloud 同步' })).toBeTruthy()
+    expect(screen.getByText('推荐')).toBeTruthy()
   })
 
   it('lists every container graph while keeping create available', async () => {

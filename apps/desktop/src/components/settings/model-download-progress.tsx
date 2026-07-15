@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { EmbedProgress } from '@reflect/core'
 
 interface ModelDownloadProgressProps {
@@ -17,20 +18,24 @@ function formatMegabytes(bytes: number): string {
  * phase after the last byte lands).
  */
 export function ModelDownloadProgress({ progress }: ModelDownloadProgressProps): ReactElement {
+  const { t } = useTranslation()
   const fraction =
     progress !== undefined && progress.total > 0
       ? Math.min(progress.downloaded / progress.total, 1)
       : null
   const label =
     progress !== undefined && fraction !== null && fraction < 1
-      ? `Downloading the model — ${formatMegabytes(progress.downloaded)} of ${formatMegabytes(progress.total)}`
-      : 'Preparing the model…'
+      ? t('settings.assets.downloading', {
+          downloaded: formatMegabytes(progress.downloaded),
+          total: formatMegabytes(progress.total),
+        })
+      : t('settings.assets.preparing')
 
   return (
     <div>
       <div
         role="progressbar"
-        aria-label="Semantic search model download"
+        aria-label={t('settings.assets.downloadLabel')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={fraction !== null ? Math.round(fraction * 100) : undefined}

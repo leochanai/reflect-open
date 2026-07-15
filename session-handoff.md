@@ -1,90 +1,135 @@
 # Reflect Session Handoff
 
 Last updated: 2026-07-15
-Branch: `main`
+Branch: `codex/i18n-zh`
 Repository: `https://github.com/leochanai/reflect-open`
 
-## Unfinished / next owner
+## Current goal and contract
 
-- No unfinished work remains in the Harness-repair scope.
-- Existing feature-specific physical-device evidence remains open where the
-  mobile plans record it; this documentation task did not claim to close it.
+- Add internationalization to the shared macOS/iOS Tauri interface.
+- Simplified Chinese (`zh-CN`) is the first-render and schema default.
+- English (`en-US`) is selectable in Settings and persists as a device-level
+  setting.
+- Locale changes cover first-party React chrome, commands, native menus,
+  dates, status/recovery copy, overlays, placeholders, and accessible names.
+- Existing Markdown, graph names, paths, and existing welcome notes are never
+  rewritten. A new empty graph receives a welcome note in the active language
+  only at creation time.
+- Chrome capture and CLI localization remain outside this change. Raw external,
+  provider, or OS diagnostic detail may retain its source language while the
+  surrounding state and recovery UI are localized.
 
 ## Completed in this session
 
-- [x] Audited the repository against the Brownfield Harness checklist.
-- [x] Added `docs/PRODUCT.md` as the current product and user-task authority.
-- [x] Added `docs/ARCHITECTURE.md` with the realized
-  core/shell-controller/Rust boundary, data flows, commands, and L0-L3 strategy.
-- [x] Added `docs/DESIGN.md` with the “quiet personal memory studio” theme,
-  macOS/iOS platform rules, state coverage, accessibility, and viewport matrix.
-- [x] Added `docs/QUALITY-GATES.md` with P0/P1/P2 gates, three-track evidence,
-  risk calibration, regression anchors, and completion language.
-- [x] Replaced the encyclopedic `AGENTS.md` with a focused entry map and
-  removed the default commit/push/PR instruction.
-- [x] Reconciled the confirmed export, iCloud, mobile, task, architecture, and
-  V1-design-source contradictions in the long-form supporting documents.
-- [x] Removed the inherited Git metadata and initialized a new `main` history,
-  as explicitly requested for independent development from this open-source
-  snapshot.
-- [x] Created the public `leochanai/reflect-open` repository and configured it
-  as this working tree's `origin` for the authorized initial publication.
+- [x] Added `i18next` and `react-i18next`, typed `zh-CN`/`en-US` resources, a
+  single shared i18n instance, date-fns locale selection, and a test baseline.
+- [x] Added `settings.appLanguage` to the core settings schema and public
+  exports with a `zh-CN` fallback.
+- [x] Applied Chinese before the first production React render, then synchronized
+  the persisted setting through `LocaleProvider` without a hydration blank.
+- [x] Added desktop and mobile language controls and localized the shared
+  macOS/iOS first-party interface, commands, dates, accessible labels, status,
+  recovery, dialogs, and provider setup copy.
+- [x] Localized the native macOS menu and serialized menu rebuilds on
+  `languageChanged`.
+- [x] Localized new-graph welcome seeding at the creation boundary while
+  preserving the existing-file guard and existing user content.
+- [x] Updated `PRODUCT`, `ARCHITECTURE`, `DESIGN`, and `QUALITY-GATES` with the
+  localization contract and durable-content boundary.
+- [x] Preserved the exact English UI/accessibility baseline where existing tests
+  made it contractual, including interpolated graph paths and repository names.
+- [x] Added settings-language hydration/persistence coverage and updated exact
+  settings-document expectations for the new schema field.
+- [x] Completed the required independent fresh-context review. It found five
+  P1 gaps and no P0 issue; all five were resolved: note-conflict recovery,
+  audio-memo recovery/progress, mobile onboarding/progress, the native-menu
+  hydration race, and the persisted-language welcome-note race.
+- [x] Registered the native-menu language listener before asynchronous menu
+  construction and added a deferred-construction race test proving the latest
+  hydrated language wins.
+- [x] Made locale synchronization a layout effect and delayed one-time welcome
+  seeding until settings hydration settles; a regression test proves a stored
+  English preference cannot be permanently seeded with the default Chinese
+  welcome note.
+- [x] Added executable root `start.sh` / `stop.sh` helpers for the macOS Tauri
+  development app. They use a repository-path-hashed detached `screen` session,
+  keep logs under the system temporary directory, make repeated start/stop
+  idempotent, and never use broad process-name killing.
+- [x] Hardened failed-start reporting after a live smoke exposed delayed
+  `screen` log flushing: the launcher now waits for the terminal log to settle,
+  disables color noise, recognizes Rust-version failures, and prints the actual
+  dependency requirement plus the active compiler version.
 
 ## Verification
 
-- Task/risk: Harness-only Brownfield repair; low runtime risk, high documentation
-  authority impact.
-- Semantic track: Passed for the audited contradictions. Product, architecture,
-  design, quality, and handoff responsibilities now have one named authority,
-  and supporting docs link to them.
-- Interaction track: Not applicable. No runtime, CLI, or user interaction
-  behavior changed.
-- Visual track: Not applicable. No UI implementation or asset changed; the new
-  design document defines future validation requirements.
-- Independent black-box review: Not required for a documentation-only repair.
-- L0 evidence: repository diff, missing-file recheck, Markdown link scan,
-  contradiction scan, targeted Harness `git diff --cached --check`, and final
-  `git status`.
-- L1 evidence: a deterministic Harness structure/content check; no application
-  typecheck, tests, build, or smoke run because no executable path changed.
-- Repository-transfer evidence: authenticated GitHub account and target
-  visibility check, tracked-file inventory, sensitive-content candidate scan,
-  large-file scan, and local/remote commit comparison.
-- Gate conclusion: Passed for the documentation scope.
+- Task/risk: shared interface and settings contract; L2 with rendered fallback
+  QA plus an independent fresh-context read-only review.
+- `pnpm check` — passed (workspace typecheck, oxlint, and desktop React lint).
+  Existing `max-lines` warnings remain for large files, including the two
+  locale resource files; no lint errors.
+- `pnpm --filter @reflect/desktop test` — passed: 226 files, 2033 tests.
+- `pnpm --filter @reflect/core test` — passed: 94 files, 1307 tests.
+- Six review-focused files — passed: 59 tests, including the two startup-race
+  regressions and Chinese recovery/onboarding/progress copy.
+- `pnpm build` — passed. Vite retained its existing large-chunk warning.
+- `git diff --check` — passed.
+- `bash -n start.sh stop.sh` — passed.
+- Quick-script lifecycle smoke: an isolated `screen` session remained detached
+  and was stopped without touching the existing `ems-deployer-backend` session;
+  repeated stop was a safe no-op. The real `pnpm tauri:dev` invocation reached
+  Tauri's `beforeDevCommand` and surfaced its failure in the dedicated log.
+- Rendered desktop viewport (1440x980): `http://127.0.0.1:1420/` loaded with
+  `html[lang="zh-CN"]`, Chinese first-run UI, non-empty DOM, no framework error
+  overlay, and no console warnings/errors before interaction.
+- Rendered iPhone 15 Pro viewport: `?platform=ios` loaded Chinese navigation,
+  dates, settings, and accessible labels. Switching the unique English radio
+  changed `html[lang]` to `en-US`, dates/navigation/settings to English, and
+  retained the original English sample Markdown unchanged.
+- Language persistence was verified through the real settings IPC contract in
+  `settings-provider.test.tsx`. The browser-only dev bridge intentionally keeps
+  settings in memory and recreates them on page reload, so it cannot prove
+  restart persistence.
 
-## Unverified
+## Tooling limitations and unverified items
 
-- Application behavior, macOS/iOS layout, provider calls, sync, editor
-  round-tripping, packaging, and release flows were not run in this session.
-  Reason: this change only creates or repairs Markdown Harness documents.
-- Historical factual detail outside the audited conflict set was not re-proven
-  exhaustively against every source file and target device.
-- A snapshot-wide `git diff --cached --check` reports inherited whitespace in
-  generated Apple files, existing source/audit files, and the intentional CRLF
-  parity fixture. These pre-existing lines were preserved to avoid unrelated
-  source and fixture churn; all 13 Harness-touched files pass the targeted
-  check.
+- The Browser plugin could not start because macOS rejected its bundled
+  `classic-level.node` as having an invalid code signature. Rendered QA used
+  the bundled Playwright runtime with system Chrome after that failure.
+- The plain-browser iOS dev bridge logs expected missing-native-window,
+  keyboard, and audio-recorder bridge diagnostics. These are not localization
+  regressions and the rendered surface had no framework error overlay.
+- A packaged/native macOS menu was not visually inspected in a Tauri window;
+  construction, translated labels, and language-change rebuild behavior are
+  covered by tests and source review.
+- No physical iPhone/iPad run was performed. Safe-area and keyboard behavior
+  were not changed structurally, but final native accessibility pronunciation
+  remains device evidence.
+- A full successful quick-start run is blocked by the current local Rust
+  toolchain: Homebrew `rustc 1.88.0` cannot build
+  `rusqlite_migration 2.6.0`, which requires Rust 1.95. The script itself
+  now detects the terminated session and prints that exact cause. Local Homebrew
+  metadata reports Rust 1.97.0 is available (`rust 1.88.0 < 1.97.0`), but the
+  global toolchain was not changed without explicit approval.
+- A local Git commit was explicitly requested and performed. No push, PR,
+  publication, or release was requested or performed.
 
 ## Current risks
 
-- The new documents centralize many previously scattered facts. Future code
-  changes must update the relevant authority or drift will return.
-- Some numbered plans intentionally retain superseded implementation prose for
-  history. Their scope banners and the Harness authority order must remain
-  visible.
-- Physical-device validation debt recorded by mobile feature plans remains
-  product work; this documentation repair does not close it.
-- The original upstream commit ancestry, branches, tags, and remote were
-  intentionally removed. Add an `upstream` remote later if upstream comparison
-  or selective synchronization becomes necessary; doing so will not restore
-  shared ancestry to this new history.
+- Locale resources are intentionally centralized but exceed the repository's
+  advisory 500-line limit. Split them by stable namespace only if future
+  maintenance needs it; do not add speculative abstraction in this change.
+- External diagnostic payloads can still be English by contract. Future call
+  sites must localize the surrounding state and recovery action without hiding
+  the original detail.
+- Chrome capture and CLI remain English until a separately approved scope
+  establishes their language and persistence contracts.
 
 ## Next best action
 
-1. For the next product task, read `AGENTS.md`, the four domain authorities,
-   and this file before editing.
-2. Review a settled Harness boundary before changing it, then form a
-   proportionate task contract from `docs/QUALITY-GATES.md`.
-3. Implement the single requested goal, run risk-appropriate checks, and replace
-   this session's completed detail with the new current state rather than
-   appending an unbounded changelog.
+1. With explicit approval, run `brew upgrade rust`, verify `rustc --version`,
+   then repeat `./start.sh` / `./stop.sh` to close the quick-start smoke.
+2. If native-device evidence is required before merge, run the macOS Tauri app
+   and one iOS simulator/device pass in both languages, checking the native menu,
+   settings persistence after restart, long-label wrapping, safe areas, and
+   VoiceOver names.
+3. Push the current branch or publish only on explicit request.

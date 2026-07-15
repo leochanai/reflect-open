@@ -1,4 +1,4 @@
-import type { AppCommand, CommandContext } from './types'
+import { commandTitle, type AppCommand, type CommandContext } from './types'
 
 /**
  * The command registry (Plan 08): a flat, collision-checked id → command map.
@@ -14,7 +14,7 @@ export function registerCommands(definitions: AppCommand[]): void {
     if (command.id.trim() === '') {
       throw new Error('command id cannot be empty')
     }
-    if (command.title.trim() === '') {
+    if (commandTitle(command).trim() === '') {
       throw new Error(`command title cannot be empty: ${command.id}`)
     }
     if (commands.has(command.id)) {

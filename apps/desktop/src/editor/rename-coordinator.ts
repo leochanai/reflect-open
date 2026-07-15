@@ -12,6 +12,7 @@ import { moveNoteCarryingSession } from './move-note'
 import type { NoteContentOrigin } from './note-session'
 import { composeRenameFailure, type RenamePhaseFailures } from './rename-failure'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { createTitleRenameTracker } from './title-rename'
 import type { TitleRename } from './title-rename'
 
@@ -109,7 +110,9 @@ export function createRenameCoordinator(options: RenameCoordinatorOptions): Rena
         // A birth: the first authored title on an untitled note. Nothing
         // links to a title that never existed — no rewrite, no alias — but
         // the file sheds its placeholder name for the title's slug.
-        const operation = startOperation(`Naming "${rename.to}"`)
+        const operation = startOperation(
+          appI18n.t('operations.namingNote', { title: rename.to }),
+        )
         try {
           await runMove(rename.to, gen)
           operation.done()
@@ -122,7 +125,9 @@ export function createRenameCoordinator(options: RenameCoordinatorOptions): Rena
         return
       }
       const from = rename.from
-      const operation = startOperation(`Renaming "${from}" → "${rename.to}"`)
+      const operation = startOperation(
+        appI18n.t('operations.renamingNote', { from, to: rename.to }),
+      )
       // The phases fail independently and the report says what held — the
       // permutations live in `composeRenameFailure`.
       const failures: RenamePhaseFailures = { rewrite: null, alias: null, move: null }

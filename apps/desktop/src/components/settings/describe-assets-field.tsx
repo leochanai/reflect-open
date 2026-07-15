@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { AiProvidersState } from '@reflect/core'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,6 +24,7 @@ import { SettingsField } from './field'
  * state surface through the operations status UI.
  */
 export function DescribeAssetsField(): ReactElement {
+  const { t } = useTranslation()
   const { settings, updateSettings } = useSettings()
   const { graph } = useGraph()
   const [confirming, setConfirming] = useState(false)
@@ -50,16 +52,16 @@ export function DescribeAssetsField(): ReactElement {
 
   return (
     <SettingsField
-      legend="OCR assets"
-      description="Make text in images and PDFs searchable. Private notes are skipped."
+      legend={t('settings.assets.title')}
+      description={t('settings.assets.description')}
     >
       <div className="mt-3 flex items-center gap-3">
         <Switch
-          aria-label="OCR new assets automatically"
+          aria-label={t('settings.assets.automatic')}
           checked={settings.describeAssets}
           onCheckedChange={(checked) => updateSettings({ describeAssets: checked })}
         />
-        <span className="text-xs text-text-muted">OCR new assets automatically</span>
+        <span className="text-xs text-text-muted">{t('settings.assets.automatic')}</span>
       </div>
       <div className="mt-3 flex flex-col items-start">
         <Button
@@ -70,28 +72,27 @@ export function DescribeAssetsField(): ReactElement {
           onClick={() => setConfirming(true)}
           className="text-text-secondary"
         >
-          {running ? 'Backfilling…' : 'Backfill assets'}
+          {running ? t('settings.assets.backfilling') : t('settings.assets.backfill')}
         </Button>
         {!hasProvider ? (
-          <p className="mt-2 text-xs text-text-muted">Add an AI provider to enable this.</p>
+          <p className="mt-2 text-xs text-text-muted">{t('settings.assets.providerRequired')}</p>
         ) : null}
       </div>
       {confirming ? (
         <Dialog open onOpenChange={(isOpen) => { if (!isOpen) setConfirming(false) }}>
           <DialogContent showCloseButton={false} className="max-w-sm">
             <DialogHeader>
-              <DialogTitle>Backfill assets?</DialogTitle>
+              <DialogTitle>{t('settings.assets.confirmTitle')}</DialogTitle>
               <DialogDescription>
-                Images and PDFs in non-private notes will be sent to your AI provider so their
-                text can appear in search. Assets that already have OCR are skipped.
+                {t('settings.assets.confirmDescription')}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button type="button" size="sm" onClick={() => void runBackfill()}>
-                Backfill assets
+                {t('settings.assets.backfill')}
               </Button>
             </DialogFooter>
           </DialogContent>
