@@ -59,6 +59,10 @@ Repository: `https://github.com/leochanai/reflect-open`
   `screen` log flushing: the launcher now waits for the terminal log to settle,
   disables color noise, recognizes Rust-version failures, and prints the actual
   dependency requirement plus the active compiler version.
+- [x] Fixed a post-upgrade false-negative in both lifecycle scripts: with
+  `pipefail`, `screen -ls | grep -q` could report failure when `grep` closed the
+  pipe early. Session output is now captured before exact-name matching, so
+  multiple detached sessions no longer trigger SIGPIPE misclassification.
 
 ## Verification
 
@@ -74,10 +78,11 @@ Repository: `https://github.com/leochanai/reflect-open`
 - `pnpm build` — passed. Vite retained its existing large-chunk warning.
 - `git diff --check` — passed.
 - `bash -n start.sh stop.sh` — passed.
-- Quick-script lifecycle smoke: an isolated `screen` session remained detached
-  and was stopped without touching the existing `ems-deployer-backend` session;
-  repeated stop was a safe no-op. The real `pnpm tauri:dev` invocation reached
-  Tauri's `beforeDevCommand` and surfaced its failure in the dedicated log.
+- Quick-script lifecycle smoke: after Homebrew Rust was upgraded to 1.97.0,
+  `./start.sh` successfully built and staged both release sidecars, started Vite
+  on port 1420, compiled all 682 desktop targets, and launched
+  `target/debug/reflect-open`. A repeated start correctly reported the existing
+  repository-specific session while leaving `ems-deployer-backend` untouched.
 - Rendered desktop viewport (1440x980): `http://127.0.0.1:1420/` loaded with
   `html[lang="zh-CN"]`, Chinese first-run UI, non-empty DOM, no framework error
   overlay, and no console warnings/errors before interaction.
@@ -104,14 +109,10 @@ Repository: `https://github.com/leochanai/reflect-open`
 - No physical iPhone/iPad run was performed. Safe-area and keyboard behavior
   were not changed structurally, but final native accessibility pronunciation
   remains device evidence.
-- A full successful quick-start run is blocked by the current local Rust
-  toolchain: Homebrew `rustc 1.88.0` cannot build
-  `rusqlite_migration 2.6.0`, which requires Rust 1.95. The script itself
-  now detects the terminated session and prints that exact cause. Local Homebrew
-  metadata reports Rust 1.97.0 is available (`rust 1.88.0 < 1.97.0`), but the
-  global toolchain was not changed without explicit approval.
 - A local Git commit was explicitly requested and performed. No push, PR,
   publication, or release was requested or performed.
+- A follow-up local Git commit for the `screen` session-detection fix was
+  explicitly requested and performed. It was not pushed.
 
 ## Current risks
 
@@ -126,8 +127,9 @@ Repository: `https://github.com/leochanai/reflect-open`
 
 ## Next best action
 
-1. With explicit approval, run `brew upgrade rust`, verify `rustc --version`,
-   then repeat `./start.sh` / `./stop.sh` to close the quick-start smoke.
+1. When the current development session is no longer needed, run `./stop.sh`;
+   it was not invoked in the final smoke because the user had just started the
+   app intentionally.
 2. If native-device evidence is required before merge, run the macOS Tauri app
    and one iOS simulator/device pass in both languages, checking the native menu,
    settings persistence after restart, long-label wrapping, safe areas, and

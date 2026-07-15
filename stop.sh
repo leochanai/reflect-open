@@ -10,7 +10,9 @@ RUN_DIR="${RUN_DIR%/}/${SESSION_NAME}"
 LOG_FILE="${RUN_DIR}/tauri-dev.log"
 
 session_exists() {
-  screen -ls 2>/dev/null | grep -Eq "^[[:space:]]*[0-9]+\.${SESSION_NAME}[[:space:]]"
+  local sessions
+  sessions="$(screen -ls 2>/dev/null || true)"
+  grep -Eq "^[[:space:]]*[0-9]+\.${SESSION_NAME}[[:space:]]" <<< "$sessions"
 }
 
 if ! command -v screen >/dev/null 2>&1; then
