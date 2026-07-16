@@ -11,6 +11,7 @@ import {
 } from '@reflect/core'
 import { formatBytes } from '@/lib/format-bytes'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * Above this size, a save gets a non-blocking status-line warning. Never a
@@ -191,7 +192,7 @@ export function useAssetPersistence(
         const saved = await createAsset(desiredName, file, generation)
         sizeCache.set(saved, file.size)
         if (file.size > LARGE_FILE_BYTES) {
-          startOperation('Large file added').warn(
+          startOperation(appI18n.t('operations.largeFileAdded')).warn(
             `“${file.name}” is ${formatBytes(file.size)}. Git keeps every version forever; GitHub rejects files over 100 MB.`,
           )
         }

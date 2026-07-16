@@ -6,6 +6,8 @@ import {
   type PredefinedMenuItemOptions,
 } from '@tauri-apps/api/menu'
 import { APP_COMMANDS } from '@/lib/commands/app-commands'
+import { commandTitle } from '@/lib/commands/types'
+import { appI18n } from '@/i18n/i18n'
 import { isMainWindow } from '@/lib/windows/window-role'
 import { bindingToAccelerator } from './accelerator'
 import { dispatchMenuCommand } from './dispatch'
@@ -39,6 +41,8 @@ export interface AppSubmenuLayout {
 }
 
 let nativeMenuInstalled = false
+let languageListenerInstalled = false
+let menuInstallQueue: Promise<void> = Promise.resolve()
 
 /** Whether this webview has successfully installed the native app menu. */
 export function isNativeMenuInstalled(): boolean {
@@ -64,44 +68,44 @@ function separator(): AppMenuEntry {
 export function appMenuLayout(): AppSubmenuLayout[] {
   return [
     {
-      text: 'Reflect',
+      text: appI18n.t('nativeMenu.app'),
       entries: [
-        predefined({ About: null }, 'About Reflect'),
+        predefined({ About: null }, appI18n.t('nativeMenu.about')),
         separator(),
-        command('settings.open', 'Settings…'),
+        command('settings.open', appI18n.t('nativeMenu.settings')),
         separator(),
-        predefined('Services'),
+        predefined('Services', appI18n.t('nativeMenu.services')),
         separator(),
-        predefined('Hide', 'Hide Reflect'),
-        predefined('HideOthers'),
-        predefined('ShowAll'),
+        predefined('Hide', appI18n.t('nativeMenu.hide')),
+        predefined('HideOthers', appI18n.t('nativeMenu.hideOthers')),
+        predefined('ShowAll', appI18n.t('nativeMenu.showAll')),
         separator(),
-        predefined('Quit', 'Quit Reflect'),
+        predefined('Quit', appI18n.t('nativeMenu.quit')),
       ],
     },
     {
-      text: 'File',
+      text: appI18n.t('nativeMenu.file'),
       entries: [
         command('note.new'),
         command('note.attachFile'),
         separator(),
-        predefined('CloseWindow'),
+        predefined('CloseWindow', appI18n.t('nativeMenu.closeWindow')),
       ],
     },
     {
-      text: 'Edit',
+      text: appI18n.t('nativeMenu.edit'),
       entries: [
-        predefined('Undo'),
-        predefined('Redo'),
+        predefined('Undo', appI18n.t('nativeMenu.undo')),
+        predefined('Redo', appI18n.t('nativeMenu.redo')),
         separator(),
-        predefined('Cut'),
-        predefined('Copy'),
-        predefined('Paste'),
-        predefined('SelectAll'),
+        predefined('Cut', appI18n.t('nativeMenu.cut')),
+        predefined('Copy', appI18n.t('nativeMenu.copy')),
+        predefined('Paste', appI18n.t('nativeMenu.paste')),
+        predefined('SelectAll', appI18n.t('nativeMenu.selectAll')),
       ],
     },
     {
-      text: 'View',
+      text: appI18n.t('nativeMenu.view'),
       entries: [
         command('palette.open'),
         command('nav.today'),
@@ -117,19 +121,19 @@ export function appMenuLayout(): AppSubmenuLayout[] {
       ],
     },
     {
-      text: 'Window',
+      text: appI18n.t('nativeMenu.window'),
       nsAppRole: 'windows',
       entries: [
         command('note.openInNewWindow'),
         separator(),
-        predefined('Minimize'),
-        predefined('Maximize', 'Zoom'),
+        predefined('Minimize', appI18n.t('nativeMenu.minimize')),
+        predefined('Maximize', appI18n.t('nativeMenu.zoom')),
         separator(),
-        predefined('BringAllToFront'),
+        predefined('BringAllToFront', appI18n.t('nativeMenu.bringAllToFront')),
       ],
     },
     {
-      text: 'Help',
+      text: appI18n.t('nativeMenu.help'),
       nsAppRole: 'help',
       entries: [command('shortcuts.show')],
     },
@@ -144,7 +148,7 @@ function menuItemOptions(commandId: string, text?: string): MenuItemOptions {
   const accelerator = appCommand.keybinding ? bindingToAccelerator(appCommand.keybinding) : undefined
   return {
     id: appCommand.id,
-    text: text ?? appCommand.title,
+    text: text ?? commandTitle(appCommand),
     ...(accelerator !== undefined ? { accelerator } : {}),
     action: dispatchMenuCommand,
   }
@@ -183,7 +187,7 @@ function isMacosDesktop(): boolean {
  * deliberately exempted there so its key equivalent belongs to this native
  * macOS application menu.
  */
-export async function installNativeMenu(): Promise<void> {
+async function installNativeMenuNow(): Promise<void> {
   // Menu actions use channels owned by the webview that created them. A note
   // window has no command dispatcher, so it must not replace the app-wide
   // menu installed by the main workspace with an inert copy.
@@ -218,4 +222,30 @@ export async function installNativeMenu(): Promise<void> {
       await submenu.setAsHelpMenuForNSApp()
     }
   }
+}
+
+function reinstallNativeMenu(): void {
+  void installNativeMenu().catch((cause: unknown) => {
+    console.error('failed to update the native menu language', cause)
+  })
+}
+
+function ensureLanguageListener(): void {
+  if (languageListenerInstalled) {
+    return
+  }
+  languageListenerInstalled = true
+  appI18n.on('languageChanged', reinstallNativeMenu)
+}
+
+/** Install or rebuild the native menu, serialized across rapid language changes. */
+export function installNativeMenu(): Promise<void> {
+  // Register before the asynchronous native objects are built. Settings may
+  // hydrate while the startup install is still in flight; listening only
+  // after setAsAppMenu would miss that language change and leave the menu in
+  // the product default until the user toggled the setting again.
+  ensureLanguageListener()
+  const next = menuInstallQueue.catch(() => undefined).then(installNativeMenuNow)
+  menuInstallQueue = next
+  return next
 }

@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { foldTag, type NoteTagFacet } from '@reflect/core'
 import { FilterChip } from './filter-chip'
@@ -26,9 +27,9 @@ interface FilterBarProps {
 }
 
 /** The Tags chip's label: the first selected tag's display casing, plus count. */
-function tagsLabel(selected: string[], facets: NoteTagFacet[]): string {
+function tagsLabel(selected: string[], facets: NoteTagFacet[], fallback: string): string {
   if (selected.length === 0) {
-    return 'Tags'
+    return fallback
   }
   const first = facets.find((facet) => foldTag(facet.tag) === selected[0])?.tag ?? selected[0]!
   return selected.length === 1 ? `#${first}` : `#${first} +${selected.length - 1}`
@@ -52,6 +53,7 @@ export function FilterBar({
   routeTag,
   onClearRouteTag,
 }: FilterBarProps): ReactElement {
+  const { t } = useTranslation()
   const [openDrawer, setOpenDrawer] = useState<OpenDrawer>(null)
   const active = hasActiveFilters(filters) || routeTag !== null
 
@@ -68,11 +70,15 @@ export function FilterBar({
 
   return (
     <>
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="toolbar" aria-label="Filters">
+      <div
+        className="flex gap-1.5 overflow-x-auto pb-1"
+        role="toolbar"
+        aria-label={t('searchFilters.aria')}
+      >
         {active && (
           <FilterChip onClick={reset}>
             <X className="-ml-1 size-3.5" />
-            Reset
+            {t('searchFilters.reset')}
           </FilterChip>
         )}
         {routeTag !== null && (
@@ -81,34 +87,38 @@ export function FilterBar({
           </FilterChip>
         )}
         <FilterChip active={filters.pinned} onClick={() => patch({ pinned: !filters.pinned })}>
-          Pinned
+          {t('searchFilters.pinned')}
         </FilterChip>
         <FilterChip active={filters.tags.length > 0} hasMenu onClick={() => setOpenDrawer('tags')}>
-          {tagsLabel(filters.tags, facets)}
+          {tagsLabel(filters.tags, facets, t('searchFilters.tags'))}
         </FilterChip>
         <FilterChip
           active={filters.linkedTo !== null}
           hasMenu
           onClick={() => setOpenDrawer('linkedTo')}
         >
-          <span className="max-w-40 truncate">{linkLabel('Linked to', filters.linkedTo)}</span>
+          <span className="max-w-40 truncate">
+            {linkLabel(t('searchFilters.linkedTo'), filters.linkedTo)}
+          </span>
         </FilterChip>
         <FilterChip
           active={filters.linkedBy !== null}
           hasMenu
           onClick={() => setOpenDrawer('linkedBy')}
         >
-          <span className="max-w-40 truncate">{linkLabel('Linked by', filters.linkedBy)}</span>
+          <span className="max-w-40 truncate">
+            {linkLabel(t('searchFilters.linkedBy'), filters.linkedBy)}
+          </span>
         </FilterChip>
         <FilterChip
           active={filters.updated !== null}
           hasMenu
           onClick={() => setOpenDrawer('updated')}
         >
-          {filters.updated?.label ?? 'Updated'}
+          {filters.updated?.label ?? t('searchFilters.updated')}
         </FilterChip>
         <FilterChip active={filters.daily} onClick={() => patch({ daily: !filters.daily })}>
-          Daily notes
+          {t('searchFilters.dailyNotes')}
         </FilterChip>
       </div>
 
@@ -128,14 +138,14 @@ export function FilterBar({
       <NotePickerDrawer
         open={openDrawer === 'linkedTo'}
         onOpenChange={(open) => setOpenDrawer(open ? 'linkedTo' : null)}
-        title="Linked to"
+        title={t('searchFilters.linkedTo')}
         current={filters.linkedTo}
         onPick={(note) => patch({ linkedTo: note })}
       />
       <NotePickerDrawer
         open={openDrawer === 'linkedBy'}
         onOpenChange={(open) => setOpenDrawer(open ? 'linkedBy' : null)}
-        title="Linked by"
+        title={t('searchFilters.linkedBy')}
         current={filters.linkedBy}
         onPick={(note) => patch({ linkedBy: note })}
       />

@@ -7,6 +7,8 @@ import { setBridge } from '@reflect/core'
 import { GraphProvider, useGraph } from './graph-provider'
 import { SettingsProvider } from './settings-provider'
 import { ICLOUD_STATUS_QUERY_KEY, queryClient as appQueryClient } from '@/lib/query-client'
+import { LocaleProvider } from '@/i18n/locale-provider'
+import { applyAppLanguage, TEST_APP_LANGUAGE } from '@/i18n/i18n'
 
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn() }))
 
@@ -28,6 +30,10 @@ let storedFiles: Array<{ path: string; size: number; modifiedMs: number }>
 let metaStore: Record<string, string>
 /** The fake settings document (`mobileOnboarded`/`mobileStorage` live here). */
 let settingsStore: Record<string, unknown>
+/** When set, settings hydration stays pending until {@link releaseSettings}. */
+let settingsHangs: boolean
+let releaseSettings: () => void
+let writtenNotes: Array<{ path: string; contents: string }>
 /** What the fake `mobile_storage` resolves to — set before render. */
 let storedStorage: {
   localRoot: string
@@ -54,6 +60,9 @@ function installFakeBridge(): void {
   storedFiles = []
   metaStore = {}
   settingsStore = {}
+  settingsHangs = false
+  releaseSettings = () => {}
+  writtenNotes = []
   storedStorage = { localRoot: MOBILE_ROOT, icloudDocumentsRoot: ICLOUD_ROOT, icloudGraphRoots: [] }
   storageHangs = false
   releaseStorage = () => {}
@@ -97,6 +106,11 @@ function installFakeBridge(): void {
         case 'mobile_storage_local':
           return storedStorage.localRoot
         case 'settings_load':
+          if (settingsHangs) {
+            await new Promise<void>((resolve) => {
+              releaseSettings = resolve
+            })
+          }
           return settingsStore
         case 'settings_save':
           settingsStore = args['settings'] as Record<string, unknown>
@@ -105,6 +119,9 @@ function installFakeBridge(): void {
           return generation
         case 'list_files':
           return storedFiles
+        case 'note_write':
+          writtenNotes.push({ path: String(args['path']), contents: String(args['contents']) })
+          return null
         case 'index_meta_set':
           metaStore[String(args['key'])] = String(args['value'])
           return null
@@ -138,6 +155,17 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </QueryClientProvider>
 )
 
+/** Production provider order for tests that exercise settings-to-locale hydration. */
+const localizedWrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>
+    <SettingsProvider>
+      <LocaleProvider>
+        <GraphProvider>{children}</GraphProvider>
+      </LocaleProvider>
+    </SettingsProvider>
+  </QueryClientProvider>
+)
+
 const mobileWrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>
     <SettingsProvider>
@@ -153,6 +181,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setBridge(null)
+  applyAppLanguage(TEST_APP_LANGUAGE)
 })
 
 describe('GraphProvider open sequencing', () => {
@@ -297,6 +326,29 @@ describe('GraphProvider open sequencing', () => {
 })
 
 describe('GraphProvider welcome seeding', () => {
+  it('waits for persisted language before seeding a fresh graph', async () => {
+    applyAppLanguage('zh-CN')
+    settingsStore = { appLanguage: 'en-US' }
+    settingsHangs = true
+    storedRecents = [{ root: '/fresh', name: 'fresh', openedMs: 1 }]
+    const { result } = renderHook(() => useGraph(), { wrapper: localizedWrapper })
+
+    await act(async () => {
+      await waitFor(() => expect(pendingOpens.has('/fresh')).toBe(true))
+      resolveOpen('/fresh')
+    })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(writtenNotes).toEqual([])
+
+    await act(async () => {
+      releaseSettings()
+    })
+    await waitFor(() => expect(writtenNotes).toHaveLength(1))
+    expect(writtenNotes[0]?.path).toBe('notes/how-to-use-reflect.md')
+    expect(writtenNotes[0]?.contents).toContain('# How to use Reflect')
+    expect(metaStore['welcomeSeeded']).toBe('true')
+  })
+
   it('seeds an empty unmarked graph and stamps the welcomeSeeded marker', async () => {
     vi.mocked(open).mockResolvedValue('/fresh')
     const { result } = renderHook(() => useGraph(), { wrapper })

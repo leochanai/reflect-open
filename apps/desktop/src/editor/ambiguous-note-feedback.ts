@@ -1,4 +1,5 @@
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * The one user-visible refusal for an `ambiguous` title resolution
@@ -8,6 +9,6 @@ import { startOperation } from '@/lib/operations'
  */
 export function reportAmbiguousNoteTitle(operationLabel: string, title: string): void {
   startOperation(operationLabel).fail(
-    `Couldn’t safely choose one note matching “${title}”. Rename conflicting notes or wait for unavailable notes to become available, then try again.`,
+    appI18n.t('editorUi.ambiguousTitle', { title }),
   )
 }

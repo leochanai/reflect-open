@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { scrollToSettingsSection } from './section-scrolling'
 import { type SettingsSectionId } from './sections'
@@ -25,6 +26,7 @@ interface SettingsNavigatorProps {
  * gains a size.
  */
 export function SettingsNavigator({ className }: SettingsNavigatorProps): ReactElement {
+  const { t } = useTranslation()
   const navRef = useRef<HTMLElement | null>(null)
   const itemRefs = useRef(new Map<SettingsSectionId, HTMLButtonElement>())
   const activeId = useActiveSettingsSection(navRef)
@@ -55,7 +57,7 @@ export function SettingsNavigator({ className }: SettingsNavigatorProps): ReactE
   }, [measure])
 
   return (
-    <nav ref={navRef} aria-label="Settings sections" className={cn('text-[13px]', className)}>
+    <nav ref={navRef} aria-label={t('settings.sectionsLabel')} className={cn('text-[13px]', className)}>
       <div className="relative flex flex-col border-l border-border">
         {marker !== null && (
           <span

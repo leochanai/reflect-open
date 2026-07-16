@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ApiKeyValidation } from '@reflect/core'
 import { cn } from '@/lib/utils'
 
@@ -9,27 +10,24 @@ interface AiProviderConnectionStatusProps {
   className?: string
 }
 
-function statusMessage(state: Exclude<AiProviderConnectionTestState, 'idle'>): string {
-  switch (state) {
-    case 'testing':
-      return 'Testing connection…'
-    case 'valid':
-      return 'Connection successful.'
-    case 'invalid':
-      return 'API key is missing or invalid.'
-    case 'unreachable':
-      return 'Unable to test the connection. Check Keychain access, the Base URL, and network, then try again.'
-  }
-}
-
 /** Quiet, accessible feedback for a configured provider's connection probe. */
 export function AiProviderConnectionStatus({
   state,
   className,
 }: AiProviderConnectionStatusProps): ReactElement | null {
+  const { t } = useTranslation()
   if (state === 'idle') {
     return null
   }
+
+  const message =
+    state === 'testing'
+      ? t('settings.providers.testingConnection')
+      : state === 'valid'
+        ? t('settings.providers.connectionSuccess')
+        : state === 'invalid'
+          ? t('settings.providers.connectionInvalid')
+          : t('settings.providers.connectionUnreachable')
 
   return (
     <p
@@ -41,7 +39,7 @@ export function AiProviderConnectionStatus({
         className,
       )}
     >
-      {statusMessage(state)}
+      {message}
     </p>
   )
 }

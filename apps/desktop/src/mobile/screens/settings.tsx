@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
   aiProvider,
@@ -6,6 +7,7 @@ import {
   hasBridge,
   listNotes,
   type AiProviderConfig,
+  type AppLanguage,
   type EditorTextSize,
   type ThemePreference,
 } from '@reflect/core'
@@ -32,18 +34,6 @@ import { useSettings } from '@/providers/settings-provider'
 import { useSyncContext } from '@/providers/sync-provider'
 import { useRouter } from '@/routing/router'
 
-const THEME_OPTIONS: readonly SegmentedOption<ThemePreference>[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
-
-const TEXT_SIZE_OPTIONS: readonly SegmentedOption<EditorTextSize>[] = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-]
-
 /**
  * The mobile Settings screen — a pushed card (route kind `settings`) in the
  * iOS inset-grouped idiom, replacing the old bottom-sheet hodgepodge. The
@@ -54,6 +44,21 @@ const TEXT_SIZE_OPTIONS: readonly SegmentedOption<EditorTextSize>[] = [
  * graphs sync through the container instead, Plan 21), and can disconnect.
  */
 export function MobileSettings(): ReactElement {
+  const { t } = useTranslation()
+  const themeOptions: readonly SegmentedOption<ThemePreference>[] = [
+    { value: 'system', label: t('settings.appearance.system') },
+    { value: 'light', label: t('settings.appearance.light') },
+    { value: 'dark', label: t('settings.appearance.dark') },
+  ]
+  const textSizeOptions: readonly SegmentedOption<EditorTextSize>[] = [
+    { value: 'small', label: t('settings.editor.small') },
+    { value: 'medium', label: t('settings.editor.medium') },
+    { value: 'large', label: t('settings.editor.large') },
+  ]
+  const languageOptions: readonly SegmentedOption<AppLanguage>[] = [
+    { value: 'zh-CN', label: t('settings.language.zhCN') },
+    { value: 'en-US', label: t('settings.language.enUS') },
+  ]
   const { back, canBack, navigate } = useRouter()
   const { graph, mobileStorageKind } = useGraph()
   const { settings, updateSettings } = useSettings()
@@ -116,7 +121,7 @@ export function MobileSettings(): ReactElement {
     mobileStorageKind === 'icloud'
       ? 'iCloud Drive'
       : mobileStorageKind === 'local'
-        ? 'This device'
+        ? t('settings.mobile.thisDevice')
         : undefined
 
   return (
@@ -125,7 +130,7 @@ export function MobileSettings(): ReactElement {
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <MobileScreenHeader
-        title="Settings"
+        title={t('settings.title')}
         onBack={() => (canBack ? back() : navigate({ kind: 'today' }))}
       />
       <main
@@ -133,7 +138,7 @@ export function MobileSettings(): ReactElement {
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex flex-col gap-6 px-4 py-4">
-          <SettingsGroup header="Graph">
+          <SettingsGroup header={t('settings.mobile.graph')}>
             <SettingsNavRow
               label={graph?.name ?? '—'}
               value={storageLabel}
@@ -141,29 +146,35 @@ export function MobileSettings(): ReactElement {
             />
           </SettingsGroup>
 
-          <SettingsGroup header="Appearance">
+          <SettingsGroup header={t('settings.mobile.appearance')}>
             <SettingsSegmentedRow
-              label="Theme"
+              label={t('settings.language.legend')}
+              value={settings.appLanguage}
+              options={languageOptions}
+              onChange={(appLanguage) => updateSettings({ appLanguage })}
+            />
+            <SettingsSegmentedRow
+              label={t('settings.mobile.theme')}
               value={settings.theme}
-              options={THEME_OPTIONS}
+              options={themeOptions}
               onChange={(theme) => updateSettings({ theme })}
             />
             <SettingsSegmentedRow
-              label="Text size"
+              label={t('settings.mobile.textSize')}
               value={settings.editorTextSize}
-              options={TEXT_SIZE_OPTIONS}
+              options={textSizeOptions}
               onChange={(editorTextSize) => updateSettings({ editorTextSize })}
             />
           </SettingsGroup>
 
-          <SettingsGroup header="Editor">
+          <SettingsGroup header={t('settings.mobile.editor')}>
             <SettingsSwitchRow
-              label="Start with a bullet"
+              label={t('settings.mobile.startBullet')}
               checked={settings.editorDefaultBullet}
               onCheckedChange={(editorDefaultBullet) => updateSettings({ editorDefaultBullet })}
             />
             <SettingsSwitchRow
-              label="Bullet after a heading"
+              label={t('settings.mobile.bulletAfterHeading')}
               checked={settings.editorBulletAfterHeading}
               onCheckedChange={(editorBulletAfterHeading) =>
                 updateSettings({ editorBulletAfterHeading })
@@ -172,42 +183,42 @@ export function MobileSettings(): ReactElement {
           </SettingsGroup>
 
           <SettingsGroup
-            header="AI"
-            footer="Keys stay in this device’s keychain and are never synced."
+            header={t('settings.mobile.ai')}
+            footer={t('settings.mobile.aiFooter')}
           >
             {providers.map((provider) => (
               <SettingsNavRow
                 key={provider.id}
                 label={aiProvider(provider.provider).label}
-                value={`${provider.baseUrl !== undefined ? 'Custom · ' : ''}·····${provider.keyHint}${provider.id === defaultProvider?.id ? ' · Default' : ''}`}
+                value={`${provider.baseUrl !== undefined ? `${t('settings.providers.custom')} · ` : ''}·····${provider.keyHint}${provider.id === defaultProvider?.id ? ` · ${t('common.default')}` : ''}`}
                 onPress={() => {
                   setManagedProvider(provider)
                   setManageOpen(true)
                 }}
               />
             ))}
-            <SettingsActionRow label="Add AI provider" onPress={() => setAddProviderOpen(true)} />
+            <SettingsActionRow label={t('settings.mobile.addProvider')} onPress={() => setAddProviderOpen(true)} />
           </SettingsGroup>
 
           {repo !== null || status !== null || canConnect ? (
             <SettingsGroup
-              header="Backup"
+              header={t('settings.mobile.backup')}
               footer={
                 canConnect
-                  ? 'Sync notes with Reflect on your other devices.'
+                  ? t('settings.mobile.backupFooter')
                   : (status?.detail ?? null)
               }
             >
               {repo !== null ? (
                 <SettingsValueRow label="GitHub" value={`${repo.owner}/${repo.name}`} />
               ) : null}
-              {status !== null ? <SettingsValueRow label="Status" value={status.label} /> : null}
+              {status !== null ? <SettingsValueRow label={t('settings.mobile.status')} value={status.label} /> : null}
               {canConnect ? (
-                <SettingsActionRow label="Connect GitHub" onPress={() => setConnectOpen(true)} />
+                <SettingsActionRow label={t('settings.mobile.connectGithub')} onPress={() => setConnectOpen(true)} />
               ) : null}
               {repo !== null ? (
                 <SettingsActionRow
-                  label="Disconnect GitHub"
+                  label={t('settings.mobile.disconnectGithub')}
                   tone="destructive"
                   pending={disconnecting}
                   onPress={() => void disconnect()}
@@ -216,13 +227,13 @@ export function MobileSettings(): ReactElement {
             </SettingsGroup>
           ) : null}
 
-          <SettingsGroup header="About">
+          <SettingsGroup header={t('settings.mobile.about')}>
             <SettingsValueRow
-              label="Notes"
+              label={t('settings.mobile.notes')}
               value={notes === undefined ? '…' : String(notes.length)}
             />
             <SettingsValueRow
-              label="Version"
+              label={t('settings.mobile.version')}
               value={version === null ? '…' : marketingVersion(version)}
             />
           </SettingsGroup>

@@ -8,6 +8,7 @@ import {
   upsertFrontmatter,
   writeNote,
 } from '@reflect/core'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * The first-run seed (Plan 15 step 1): a brand-new graph gets one short,
@@ -28,21 +29,13 @@ export const WELCOME_NOTE_PATH = notePath(slugForTitle(WELCOME_TITLE))
  */
 export const WELCOME_SEEDED_META_KEY = 'welcomeSeeded'
 
-const WELCOME_BODY = `# ${WELCOME_TITLE}
-
-Reflect is a daily notebook: press ⌘D any time to land on today's note and write.
-
-- **Link as you think.** Type \`[[\` and a title — [[Wiki Links]] connect notes. There are no folders.
-- **Find anything.** ⌘K searches your whole graph; ⌘/ lists every shortcut.
-- **Your files.** Every note is a markdown file in this folder, portable forever.
-
-When you want more, open Settings (⌘,):
-
-- **Backup** — free, private backup of your graph to GitHub.
-- **AI providers** — add your own API key to chat with your notes (⌘J). Notes marked private never leave this device.
-
-This note is pinned to the sidebar — unpin it (⌘O) when you're done.
-`
+function localizedWelcomeNote(): { path: string; source: string } {
+  const title = appI18n.t('welcome.title')
+  return {
+    path: notePath(slugForTitle(title)),
+    source: appI18n.t('welcome.body', { title }),
+  }
+}
 
 export interface EnsureWelcomeNoteOptions {
   /** File-write generation (`graph.generation`) — pins the listing and write. */
@@ -68,8 +61,9 @@ export async function ensureWelcomeNote(options: EnsureWelcomeNoteOptions): Prom
   const files = await listFiles(options.fileGeneration)
   const seeded = files.length === 0
   if (seeded) {
-    const source = upsertFrontmatter(WELCOME_BODY, { id: newNoteId(), pinned: true })
-    await writeNote(WELCOME_NOTE_PATH, source, options.fileGeneration)
+    const welcome = localizedWelcomeNote()
+    const source = upsertFrontmatter(welcome.source, { id: newNoteId(), pinned: true })
+    await writeNote(welcome.path, source, options.fileGeneration)
   }
   await setIndexMeta(WELCOME_SEEDED_META_KEY, 'true', options.indexGeneration)
   return seeded

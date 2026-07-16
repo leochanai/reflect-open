@@ -11,7 +11,13 @@ import { hasBridge } from '@reflect/core'
  * there is no shell, so this falls back to the global fetch.
  */
 export function providerFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (!hasBridge()) return fetch(input, init)
+  // The plain-browser mobile harness installs an in-memory IPC bridge, so
+  // bridge presence alone is not proof that the native HTTP plugin exists.
+  // Its dev-only console handle is installed before providers mount and is
+  // compiled out of production; test bridges intentionally remain native-
+  // shaped so their HTTP-plugin mocks keep exercising the production path.
+  const hasBrowserDevBridge = import.meta.env.DEV && '__reflectDev' in window
+  if (!hasBridge() || hasBrowserDevBridge) return fetch(input, init)
 
   // The HTTP plugin uses reqwest rather than the Web Fetch redirect policy.
   // Translate Fetch's strict mode so an AI endpoint cannot redirect an

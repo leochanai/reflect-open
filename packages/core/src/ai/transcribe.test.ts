@@ -75,6 +75,19 @@ describe('transcribeAudio (openai)', () => {
     expect(file.name).toBe('memo.webm')
   })
 
+  it('sends audio only to the configured custom OpenAI endpoint', async () => {
+    const calls: RecordedCall[] = []
+    const fetchFn = recordingFetch(calls, () => jsonResponse(200, { text: 'custom' }))
+
+    await transcribeAudio(
+      request({ baseUrl: 'https://gateway.example/openai/v1', fetchFn }),
+    )
+
+    expect(calls[0]!.url).toBe(
+      'https://gateway.example/openai/v1/audio/transcriptions',
+    )
+  })
+
   it('falls back to whisper-1 only when the primary model is missing on the key', async () => {
     const calls: RecordedCall[] = []
     const fetchFn = recordingFetch(calls, (_call, index) =>
@@ -207,6 +220,23 @@ describe('transcribeAudio (google)', () => {
       contents: { parts: { inline_data?: { mime_type: string } }[] }[]
     }
     expect(payload.contents[0]!.parts[1]!.inline_data?.mime_type).toBe('audio/webm')
+  })
+
+  it('sends audio only to the configured custom Gemini endpoint', async () => {
+    const calls: RecordedCall[] = []
+    const fetchFn = recordingFetch(calls, () => geminiResponse('custom'))
+
+    await transcribeAudio(
+      request({
+        provider: 'google',
+        baseUrl: 'https://gateway.example/gemini/v1beta',
+        fetchFn,
+      }),
+    )
+
+    expect(calls[0]!.url).toBe(
+      `https://gateway.example/gemini/v1beta/models/${GOOGLE_TRANSCRIPTION_MODEL}:generateContent`,
+    )
   })
 
   it('falls back to the stable model when the primary one is retired (404)', async () => {

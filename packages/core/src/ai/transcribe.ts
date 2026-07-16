@@ -1,15 +1,16 @@
 import { z } from 'zod'
 import { ReflectError } from '../errors'
 import type { TranscriptionProvider } from './provider-config'
+import { aiProvider } from './provider-catalog'
 
 /**
  * BYOK audio transcription (audio memos): one short recording in, plain text
  * out. OpenAI is served by its dedicated transcription endpoint, Gemini by a
  * `generateContent` call with inline audio. Both run on fixed transcription
- * models — the configured entry only picks the provider and key (see
- * `pickTranscriptionConfig`); chat-model choices don't transfer because chat
- * models can't take this endpoint (OpenAI) or would bill pro-tier rates for
- * speech-to-text (Gemini).
+ * models — the configured entry picks the provider, key, and optional custom
+ * base URL (see `pickTranscriptionConfig`); chat-model choices don't transfer
+ * because chat models can't take this endpoint (OpenAI) or would bill pro-tier
+ * rates for speech-to-text (Gemini).
  */
 
 export const OPENAI_TRANSCRIPTION_MODEL = 'gpt-4o-mini-transcribe'
@@ -32,6 +33,8 @@ export const GOOGLE_TRANSCRIPTION_FALLBACK_MODEL = 'gemini-2.5-flash'
 export interface TranscriptionRequest {
   provider: TranscriptionProvider
   apiKey: string
+  /** Optional user-approved provider base; never fall back when supplied. */
+  baseUrl?: string | undefined
   /** The recording, as MediaRecorder produced it. */
   audio: Blob
   /** The recording's MIME type, possibly with codec parameters. */
@@ -77,6 +80,10 @@ export const AUDIO_EXTENSION_BY_MIME: Record<string, string> = {
 
 function uploadFilename(mimeType: string): string {
   return `memo.${AUDIO_EXTENSION_BY_MIME[baseMimeType(mimeType)] ?? 'm4a'}`
+}
+
+function endpointUrl(baseUrl: string, path: string): string {
+  return `${baseUrl.replace(/\/+$/u, '')}/${path.replace(/^\/+/, '')}`
 }
 
 /** The provider's own error message when the body carries one, else the raw body. */
@@ -180,11 +187,12 @@ function isModelNotFound(body: string): boolean {
 
 async function transcribeWithOpenAi(request: TranscriptionRequest): Promise<string> {
   const fetchFn = request.fetchFn ?? fetch
+  const baseUrl = request.baseUrl ?? aiProvider('openai').defaultBaseUrl
   const attempt = (model: string): Promise<Response> => {
     const form = new FormData()
     form.append('file', request.audio, uploadFilename(request.mimeType))
     form.append('model', model)
-    return send(fetchFn, 'https://api.openai.com/v1/audio/transcriptions', {
+    return send(fetchFn, endpointUrl(baseUrl, 'audio/transcriptions'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${request.apiKey}` },
       body: form,
@@ -250,9 +258,10 @@ const GEMINI_INSTRUCTION =
 
 async function transcribeWithGemini(request: TranscriptionRequest): Promise<string> {
   const fetchFn = request.fetchFn ?? fetch
+  const baseUrl = request.baseUrl ?? aiProvider('google').defaultBaseUrl
   const data = bytesToBase64(new Uint8Array(await request.audio.arrayBuffer()))
   const attempt = (model: string): Promise<Response> =>
-    send(fetchFn, `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    send(fetchFn, endpointUrl(baseUrl, `models/${model}:generateContent`), {
       method: 'POST',
       headers: { 'x-goog-api-key': request.apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({

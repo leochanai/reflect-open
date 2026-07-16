@@ -4,22 +4,22 @@
  * navigator's labels and jump targets can never drift from the page itself.
  */
 export const SETTINGS_SECTIONS = [
-  { id: 'appearance', title: 'Appearance' },
-  { id: 'editor', title: 'Editor' },
-  { id: 'date-time', title: 'Date & time' },
-  { id: 'templates', title: 'Note templates' },
-  { id: 'all-notes', title: 'All notes' },
-  { id: 'search', title: 'Search' },
-  { id: 'ai-providers', title: 'AI providers' },
-  { id: 'ai-prompts', title: 'AI prompts' },
+  { id: 'appearance', get title() { return appI18n.t('settings.sections.appearance') } },
+  { id: 'editor', get title() { return appI18n.t('settings.sections.editor') } },
+  { id: 'date-time', get title() { return appI18n.t('settings.sections.dateTime') } },
+  { id: 'templates', get title() { return appI18n.t('settings.sections.templates') } },
+  { id: 'all-notes', get title() { return appI18n.t('settings.sections.allNotes') } },
+  { id: 'search', get title() { return appI18n.t('settings.sections.search') } },
+  { id: 'ai-providers', get title() { return appI18n.t('settings.sections.aiProviders') } },
+  { id: 'ai-prompts', get title() { return appI18n.t('settings.sections.aiPrompts') } },
   // macOS only — installs files under ~/.agents for terminal coding agents.
-  { id: 'agents', title: 'Agents' },
+  { id: 'agents', get title() { return appI18n.t('settings.sections.agents') } },
   // Only shown where the OS frameworks exist — see use-visible-settings-sections.
-  { id: 'integrations', title: 'Integrations' },
-  { id: 'sync', title: 'Sync' },
-  { id: 'import', title: 'Import' },
-  { id: 'about', title: 'About' },
-  { id: 'destructive', title: 'Danger zone' },
+  { id: 'integrations', get title() { return appI18n.t('settings.sections.integrations') } },
+  { id: 'sync', get title() { return appI18n.t('settings.sections.sync') } },
+  { id: 'import', get title() { return appI18n.t('settings.sections.import') } },
+  { id: 'about', get title() { return appI18n.t('settings.sections.about') } },
+  { id: 'destructive', get title() { return appI18n.t('settings.sections.destructive') } },
 ] as const
 
 /** Identifier of one {@link SETTINGS_SECTIONS} entry. */
@@ -34,3 +34,4 @@ export function settingsSectionTitle(id: SettingsSectionId): string {
 export function settingsSectionDomId(id: SettingsSectionId): string {
   return `settings-${id}`
 }
+import { appI18n } from '@/i18n/i18n'

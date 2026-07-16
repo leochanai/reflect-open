@@ -225,6 +225,25 @@ describe('reconcileAudioMemos', () => {
     })
   })
 
+  it('forwards the selected custom Base URL into transcription', async () => {
+    listDirMock.mockResolvedValue([fileMeta(MEMO.audioPath)])
+    const customProviders: AiProvidersState = {
+      providers: [
+        {
+          ...PROVIDERS.providers[0]!,
+          baseUrl: 'https://gateway.example/openai/v1',
+        },
+      ],
+      defaultProviderId: 'cfg-openai',
+    }
+
+    await reconcile({ providers: customProviders })
+
+    expect(transcribeMock).toHaveBeenCalledWith(
+      expect.objectContaining({ baseUrl: 'https://gateway.example/openai/v1' }),
+    )
+  })
+
   it('uses the default Anthropic Haiku entry to name a memo when configured', async () => {
     listDirMock.mockResolvedValue([fileMeta(MEMO.audioPath)])
     getSecretMock.mockImplementation(async (name) =>

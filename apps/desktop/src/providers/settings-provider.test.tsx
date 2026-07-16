@@ -142,6 +142,7 @@ describe('SettingsProvider', () => {
           mobileOnboarded: false,
           mobileStorage: 'local',
           mobileGraphName: '',
+          appLanguage: 'zh-CN',
           theme: 'system',
           timeFormat: '12h',
           dateFormat: 'mdy',
@@ -211,6 +212,7 @@ describe('SettingsProvider', () => {
           mobileOnboarded: false,
           mobileStorage: 'local',
           mobileGraphName: '',
+          appLanguage: 'zh-CN',
           theme: 'system',
           timeFormat: '12h',
           dateFormat: 'mdy',
@@ -227,6 +229,20 @@ describe('SettingsProvider', () => {
         },
       ]),
     )
+  })
+
+  it('hydrates and persists the selected app language', async () => {
+    stored = { appLanguage: 'en-US' }
+    const { result } = renderHook(() => useSettings(), { wrapper })
+
+    await waitFor(() => expect(result.current.settings.appLanguage).toBe('en-US'))
+
+    act(() => {
+      result.current.updateSettings({ appLanguage: 'zh-CN' })
+    })
+
+    expect(result.current.settings.appLanguage).toBe('zh-CN')
+    await waitFor(() => expect(saved.at(-1)).toMatchObject({ appLanguage: 'zh-CN' }))
   })
 
   it('an update racing the initial load wins and keeps passthrough keys', async () => {
@@ -265,6 +281,7 @@ describe('SettingsProvider', () => {
           mobileOnboarded: false,
           mobileStorage: 'local',
           mobileGraphName: '',
+          appLanguage: 'zh-CN',
           theme: 'system',
           timeFormat: '12h',
           dateFormat: 'mdy',
@@ -313,6 +330,7 @@ describe('SettingsProvider', () => {
           mobileOnboarded: false,
           mobileStorage: 'local',
           mobileGraphName: '',
+          appLanguage: 'zh-CN',
           theme: 'system',
           timeFormat: '12h',
           dateFormat: 'mdy',
@@ -487,6 +505,7 @@ describe('SettingsProvider', () => {
           mobileOnboarded: false,
           mobileStorage: 'local',
           mobileGraphName: '',
+          appLanguage: 'zh-CN',
           theme: 'system',
           timeFormat: '12h',
           dateFormat: 'mdy',
@@ -538,6 +557,7 @@ describe('SettingsProvider', () => {
         mobileOnboarded: false,
         mobileStorage: 'local',
         mobileGraphName: '',
+        appLanguage: 'zh-CN',
         theme: 'system',
         timeFormat: '12h',
         dateFormat: 'mdy',

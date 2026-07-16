@@ -4,6 +4,7 @@ import { errorMessage, type SnippetTask } from '@reflect/core'
 import type { TaskClickHandler, TaskClickPayload } from '@meowdown/react'
 import { toggleTask } from '@/lib/note-task'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { useGraph } from '@/providers/graph-provider'
 
 interface SnippetToggleInput {
@@ -52,7 +53,9 @@ export function useSnippetTaskToggle(
     mutationFn: ({ notePath: path, task, generation }: SnippetToggleInput) =>
       toggleTask({ notePath: path, markerOffset: task.markerOffset, raw: task.raw }, generation),
     onError: (cause, { task }) => {
-      startOperation(task.checked ? 'Reopening task' : 'Completing task').fail(errorMessage(cause))
+      startOperation(
+        appI18n.t(task.checked ? 'operations.reopeningTask' : 'operations.completingTask'),
+      ).fail(errorMessage(cause))
     },
   })
   const { mutate, isPending } = mutation
@@ -65,7 +68,9 @@ export function useSnippetTaskToggle(
       }
       const anchor = anchorFor(tasks, payload)
       if (anchor === null) {
-        startOperation('Updating task').fail('The note has changed — try again in a moment.')
+        startOperation(appI18n.t('operations.updatingTask')).fail(
+          appI18n.t('errors.noteChanged'),
+        )
         return
       }
       if (!anchor.round) {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Square, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -19,23 +20,24 @@ import { useRouter } from '@/routing/router'
  * starts until transcription has a key to run on.
  */
 export function RecordingDrawer(): ReactElement {
+  const { t } = useTranslation()
   const memo = useMobileAudioMemo()
 
   return (
     <Drawer open={memo.drawerOpen} onOpenChange={memo.onDrawerOpenChange}>
-      <DrawerContent aria-label="Audio memo">
-        <DrawerTitle className="sr-only">Audio memo</DrawerTitle>
+      <DrawerContent aria-label={t('audioMemo.title')}>
+        <DrawerTitle className="sr-only">{t('audioMemo.title')}</DrawerTitle>
         {memo.error !== null ? (
           <div className="flex flex-col gap-3 px-2 pb-2">
             <p className="text-sm text-destructive">{memo.error}</p>
             <div className="flex gap-2">
               {memo.canRetry ? (
                 <Button variant="secondary" onClick={() => memo.retry()}>
-                  Retry
+                  {t('common.retry')}
                 </Button>
               ) : null}
               <Button variant="ghost" onClick={() => memo.discard()}>
-                Discard
+                {t('audioMemo.discard')}
               </Button>
             </div>
           </div>
@@ -56,13 +58,13 @@ interface LiveRecordingControlsProps {
 }
 
 function KeySetupControls({ memo }: LiveRecordingControlsProps): ReactElement {
+  const { t } = useTranslation()
   const { navigate } = useRouter()
 
   return (
     <div className="flex flex-col items-center gap-4 px-4 pb-2 text-center">
       <p className="text-sm text-text-muted">
-        Audio memos are transcribed into your notes with your own OpenAI or Gemini API key. Add
-        one in Settings to start recording.
+        {t('audioMemo.keyDescription')}
       </p>
       <Button
         onClick={() => {
@@ -70,13 +72,14 @@ function KeySetupControls({ memo }: LiveRecordingControlsProps): ReactElement {
           navigate({ kind: 'settings' })
         }}
       >
-        Open Settings
+        {t('audioMemo.openSettings')}
       </Button>
     </div>
   )
 }
 
 function LiveRecordingControls({ memo }: LiveRecordingControlsProps): ReactElement {
+  const { t } = useTranslation()
   const [discardArmed, setDiscardArmed] = useState(false)
   const discardResetTimer = useRef<number | null>(null)
 
@@ -116,7 +119,7 @@ function LiveRecordingControls({ memo }: LiveRecordingControlsProps): ReactEleme
         {memo.phase === 'recording' ? (
           <RecordingLevelWaveform level={memo.level} />
         ) : (
-          <p className="text-sm text-text-muted">Waiting for the microphone…</p>
+          <p className="text-sm text-text-muted">{t('audioMemo.waitingMicrophone')}</p>
         )}
       </div>
       <span className="text-lg font-medium tabular-nums">{formatElapsed(memo.elapsedMs)}</span>
@@ -124,7 +127,7 @@ function LiveRecordingControls({ memo }: LiveRecordingControlsProps): ReactEleme
         <Button
           variant="destructive"
           size="icon"
-          aria-label="Stop recording"
+          aria-label={t('audioMemo.stop')}
           className="size-14 rounded-full"
           disabled={memo.phase !== 'recording'}
           onClick={() => memo.stopAndSave()}
@@ -135,11 +138,11 @@ function LiveRecordingControls({ memo }: LiveRecordingControlsProps): ReactEleme
           variant={discardArmed ? 'destructive' : 'ghost'}
           size="sm"
           className={discardArmed ? undefined : 'text-text-muted'}
-          aria-label={discardArmed ? 'Confirm discard recording' : 'Discard recording'}
+          aria-label={discardArmed ? t('audioMemo.confirmDiscard') : t('audioMemo.discardRecording')}
           onClick={confirmDiscard}
         >
           <Trash2 aria-hidden className="size-3.5" />
-          {discardArmed ? 'Tap again to discard' : 'Discard'}
+          {discardArmed ? t('audioMemo.tapAgain') : t('audioMemo.discard')}
         </Button>
       </div>
     </div>

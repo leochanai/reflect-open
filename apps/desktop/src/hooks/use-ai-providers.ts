@@ -17,6 +17,7 @@ import {
 } from '@reflect/core'
 import { providerFetch } from '@/lib/provider-fetch'
 import { useSettings } from '@/providers/settings-provider'
+import { appI18n } from '@/i18n/i18n'
 
 /**
  * The configured-AI-providers surface (Plan 10): one hook owning the pairing
@@ -79,8 +80,7 @@ export function useAiProviders(): UseAiProvidersValue {
       if ((await whenSettingsLoaded()) === 'failed') {
         const error: AppError = {
           kind: 'io',
-          message:
-            'Settings could not be loaded, so new AI providers cannot be saved. The API key was not stored.',
+          message: appI18n.t('errors.settingsUnavailableProvider'),
         }
         throw error
       }

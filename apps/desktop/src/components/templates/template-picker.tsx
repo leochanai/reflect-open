@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { listTemplates } from '@reflect/core'
 import { FilePlus2, LayoutTemplate } from 'lucide-react'
@@ -31,6 +32,7 @@ interface TemplatePickerProps {
 }
 
 export function TemplatePicker({ context }: TemplatePickerProps): ReactElement | null {
+  const { t } = useTranslation()
   const { pickerOpen, closeTemplatePicker, openTemplateCreate } = useNoteTemplates()
   const { graph } = useGraph()
   const { data: templates } = useQuery({
@@ -62,12 +64,12 @@ export function TemplatePicker({ context }: TemplatePickerProps): ReactElement |
           closeTemplatePicker()
         }
       }}
-      title="Insert template"
-      description="Choose a template to insert at the cursor"
+      title={t('settings.templates.insert')}
+      description={t('settings.templates.insertDescription')}
     >
-      <CommandInput placeholder="Insert template…" />
+      <CommandInput placeholder={t('settings.templates.insertPlaceholder')} />
       <CommandList>
-        <CommandEmpty>No templates</CommandEmpty>
+        <CommandEmpty>{t('settings.templates.empty')}</CommandEmpty>
         {templates !== undefined && templates.length > 0 ? (
           <CommandGroup>
             {templates.map((template) => (
@@ -87,7 +89,7 @@ export function TemplatePicker({ context }: TemplatePickerProps): ReactElement |
         <CommandGroup forceMount>
           <CommandItem forceMount value="new-template" onSelect={openTemplateCreate}>
             <FilePlus2 aria-hidden strokeWidth={1.75} className="text-text-muted" />
-            New template
+            {t('settings.templates.new')}
           </CommandItem>
         </CommandGroup>
       </CommandList>

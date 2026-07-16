@@ -61,6 +61,27 @@ function readDevPlatformOverride(): AppPlatform | null {
 }
 
 /**
+ * Install the plain-browser mobile bridge before app-wide providers mount.
+ * SettingsProvider reads bridge availability during its first render, so
+ * installing this bridge from PlatformRoot's effect is too late: settings
+ * hydration has already settled as unavailable by then. Native shells and
+ * ordinary desktop browser development require no asynchronous preparation.
+ */
+export function preparePlatformRoot(): Promise<void> | null {
+  if (!import.meta.env.DEV || devPlatformOverride === null || hasBridge()) {
+    return null
+  }
+
+  return import('@/dev/install-dev-bridge')
+    .then((module) => module.installDevBridge(devPlatformOverride))
+    .catch((cause: unknown) => {
+      // Dev-only path: fail loud and let the mount continue without a bridge;
+      // PlatformRoot will then use the ordinary desktop browser fallback.
+      console.error('[dev-bridge] install failed:', cause)
+    })
+}
+
+/**
  * The Plan 19 root gate: one bundle, two surface trees. The shell reports
  * which platform it was built for and the matching tree loads as a lazy
  * chunk — desktop chrome never reaches the mobile critical path, and vice
@@ -68,38 +89,15 @@ function readDevPlatformOverride(): AppPlatform | null {
  * `?platform=ios` forces the mobile tree over the dev bridge (dev builds only).
  */
 export function PlatformRoot(): ReactElement {
-  // Plain-browser dev has no bridge — start on the desktop tree directly
-  // (or hold the blank frame while the dev bridge chunk loads when a dev
-  // platform override is active). With a bridge, resolve the real platform.
-  const [platform, setPlatform] = useState<AppPlatform | null>(() => {
-    if (import.meta.env.DEV && devPlatformOverride !== null && !hasBridge()) {
-      return null
-    }
-    return hasBridge() ? null : 'desktop'
-  })
+  // `preparePlatformRoot()` installs any requested dev bridge before this
+  // component (and its outer providers) mounts. With no bridge, start on the
+  // desktop browser tree directly; otherwise resolve the reported platform.
+  const [platform, setPlatform] = useState<AppPlatform | null>(() =>
+    hasBridge() ? null : 'desktop',
+  )
 
   useEffect(() => {
     let active = true
-    if (import.meta.env.DEV && devPlatformOverride !== null && !hasBridge()) {
-      void import('@/dev/install-dev-bridge')
-        .then(async (module) => {
-          await module.installDevBridge(devPlatformOverride)
-          if (active) {
-            setPlatform(devPlatformOverride)
-          }
-        })
-        .catch((cause: unknown) => {
-          // Dev-only path: fail loud (the screen would otherwise stay blank)
-          // and fall back to the desktop tree rather than hanging.
-          console.error('[dev-bridge] install failed:', cause)
-          if (active) {
-            setPlatform('desktop')
-          }
-        })
-      return () => {
-        active = false
-      }
-    }
     if (!hasBridge()) {
       return
     }

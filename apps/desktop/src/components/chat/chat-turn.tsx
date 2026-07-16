@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ChatTurn as ChatTurnModel } from '@reflect/core'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import { Marker, MarkerContent } from '@/components/ui/marker'
@@ -26,6 +27,7 @@ interface ChatTurnProps {
  * that doesn't resolve must never *create* a note the model hallucinated.
  */
 export function ChatTurn({ turn }: ChatTurnProps): ReactElement {
+  const { t } = useTranslation()
   const navigateWikiLink = useWikiLinkNavigation(null)
   const lastIndex = turn.parts.length - 1
 
@@ -48,7 +50,7 @@ export function ChatTurn({ turn }: ChatTurnProps): ReactElement {
         <MessageContent className="gap-2">
           {turn.parts.length === 0 && turn.status === 'streaming' ? (
             <Marker className="animate-pulse text-sm text-text-muted">
-              <MarkerContent>Thinking…</MarkerContent>
+              <MarkerContent>{t('chat.thinking')}</MarkerContent>
             </Marker>
           ) : null}
           {turn.parts.map((part, index) => (

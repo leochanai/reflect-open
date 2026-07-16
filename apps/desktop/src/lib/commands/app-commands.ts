@@ -8,6 +8,7 @@ import {
   untitledNotePath,
 } from '@reflect/core'
 import { attachFilesToNote } from '@/lib/attach-files'
+import { appI18n } from '@/i18n/i18n'
 import { runCopyDeepLink } from '@/lib/note-deep-link'
 import { runGistPublish } from '@/lib/note-gist'
 import { toggleNotePinned } from '@/lib/note-pin'
@@ -53,7 +54,7 @@ const GRAPH_SWITCH_COMMANDS: AppCommand[] = Array.from({ length: 9 }, (_, index)
   const position = index + 1
   return {
     id: `graph.switch${position}`,
-    title: `Switch to graph ${position}`,
+    title: () => appI18n.t('commands.switchGraph', { position }),
     keywords: ['graph', 'workspace', 'switch', 'recent'],
     keybinding: `Meta-${position}`,
     run: (context) => context.switchGraph(index),
@@ -64,7 +65,7 @@ const APP_COMMANDS: AppCommand[] = [
   ...GRAPH_SWITCH_COMMANDS,
   {
     id: 'nav.today',
-    title: 'Go to today',
+    title: () => appI18n.t('commands.goToToday'),
     keywords: ['daily', 'now'],
     keybinding: 'Mod-d',
     // ⌘D is a capture gesture, not just navigation: the arrival asks the
@@ -76,28 +77,28 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'nav.allNotes',
-    title: 'All notes',
+    title: () => appI18n.t('commands.allNotes'),
     keywords: ['notes', 'list', 'browse', 'library'],
     keybinding: 'Mod-Shift-a',
     run: (context) => context.navigate({ kind: 'allNotes', tag: null }),
   },
   {
     id: 'nav.tasks',
-    title: 'Tasks',
+    title: () => appI18n.t('commands.tasks'),
     keywords: ['todo', 'todos', 'checklist', 'checkbox', 'open'],
     keybinding: 'Mod-t',
     run: (context) => context.navigate({ kind: 'tasks' }),
   },
   {
     id: 'note.new',
-    title: 'New note',
+    title: () => appI18n.t('commands.newNote'),
     keywords: ['create'],
     keybinding: 'Mod-n',
     run: openNewNote,
   },
   {
     id: 'note.openInNewWindow',
-    title: 'Open note in new window',
+    title: () => appI18n.t('commands.openNoteInNewWindow'),
     keywords: ['window', 'duplicate', 'pop out'],
     keybinding: 'Mod-Shift-o',
     // `notePath` follows the focused day inside the daily stream. Converting
@@ -113,14 +114,14 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'chat.open',
-    title: 'Chat',
+    title: () => appI18n.t('commands.chat'),
     keywords: ['ai', 'assistant', 'copilot', 'ask'],
     keybinding: 'Mod-j',
     run: (context) => context.navigate({ kind: 'chat' }),
   },
   {
     id: 'chat.new',
-    title: 'New chat',
+    title: () => appI18n.t('commands.newChat'),
     keywords: ['ai', 'assistant', 'copilot', 'conversation'],
     keybinding: 'Mod-Shift-n',
     run: (context) => {
@@ -132,26 +133,26 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'history.back',
-    title: 'Back',
+    title: () => appI18n.t('commands.back'),
     keybinding: 'Mod-[',
     run: (context) => context.back(),
   },
   {
     id: 'history.forward',
-    title: 'Forward',
+    title: () => appI18n.t('commands.forward'),
     keybinding: 'Mod-]',
     run: (context) => context.forward(),
   },
   {
     id: 'palette.open',
-    title: 'Search…',
+    title: () => appI18n.t('commands.search'),
     keywords: ['find', 'open'],
     keybinding: 'Mod-k',
     run: (context) => context.openPalette(),
   },
   {
     id: 'note.togglePin',
-    title: 'Pin or unpin note',
+    title: () => appI18n.t('commands.togglePin'),
     keywords: ['pinned', 'favorite', 'bookmark', 'sidebar'],
     // The original app's pin shortcut. Flips the `pinned` frontmatter flag of
     // the note the current route edits; on search/settings there is no such
@@ -172,13 +173,17 @@ const APP_COMMANDS: AppCommand[] = [
       } catch (cause) {
         // runCommand has no error channel of its own — an unreported failure
         // here would be a silent ⌘O. Surface it like other background work.
-        startOperation(wasPinned ? 'Unpinning note' : 'Pinning note').fail(errorMessage(cause))
+        startOperation(
+          wasPinned
+            ? appI18n.t('operations.unpinningNote')
+            : appI18n.t('operations.pinningNote'),
+        ).fail(errorMessage(cause))
       }
     },
   },
   {
     id: 'note.togglePrivate',
-    title: 'Mark or un-mark note as private',
+    title: () => appI18n.t('commands.togglePrivate'),
     keywords: ['privacy', 'lock', 'secret', 'hide', 'ai'],
     // Flips the `private` frontmatter flag — the hard block on sending the
     // note's content to AI or any other external service — of the note the
@@ -198,13 +203,17 @@ const APP_COMMANDS: AppCommand[] = [
         wasPrivate = (await getNote(path))?.isPrivate ?? false
         await toggleNotePrivate(path, generation)
       } catch (cause) {
-        startOperation(wasPrivate ? 'Unlocking note' : 'Locking note').fail(errorMessage(cause))
+        startOperation(
+          wasPrivate
+            ? appI18n.t('operations.unlockingNote')
+            : appI18n.t('operations.lockingNote'),
+        ).fail(errorMessage(cause))
       }
     },
   },
   {
     id: 'note.publishGist',
-    title: 'Share with private link',
+    title: () => appI18n.t('commands.sharePrivateLink'),
     keywords: ['gist', 'github', 'share', 'publish', 'private link', 'export'],
     // Publishes the body of the note the current route edits to a secret
     // GitHub gist (republishing to the same gist thereafter) and copies the
@@ -222,7 +231,7 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'note.attachFile',
-    title: 'Attach file…',
+    title: () => appI18n.t('commands.attachFile'),
     keywords: ['upload', 'attachment', 'import', 'pdf', 'document', 'insert'],
     // Native file picker → copies into the graph's `assets/` → a markdown
     // link per file at the caret (the keyboard-native twin of dropping a
@@ -232,7 +241,7 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'note.copyDeepLink',
-    title: 'Copy deep link',
+    title: () => appI18n.t('commands.copyDeepLink'),
     keywords: ['url', 'share', 'clipboard', 'reflect://', 'address'],
     // The original app's copy-link shortcut. Copies a `reflect://` address for
     // the note the current route edits — id-shaped so it survives renames,
@@ -250,7 +259,7 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'note.random',
-    title: 'Open random note',
+    title: () => appI18n.t('commands.openRandomNote'),
     keywords: ['shuffle', 'serendipity'],
     run: async (context) => {
       const path = await randomNotePath()
@@ -261,7 +270,7 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'template.insert',
-    title: 'Insert template…',
+    title: () => appI18n.t('commands.insertTemplate'),
     keywords: ['snippet', 'boilerplate', 'stamp'],
     // Inserts into the note the current route edits (the focused stream day on
     // daily views); on screens with no note there is nothing to insert into.
@@ -276,47 +285,47 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'template.new',
-    title: 'New template',
+    title: () => appI18n.t('commands.newTemplate'),
     keywords: ['template', 'snippet', 'boilerplate', 'create'],
     run: (context) => context.openTemplateCreate(),
   },
   {
     id: 'audioMemo.toggle',
-    title: 'Record audio memo',
+    title: () => appI18n.t('commands.recordAudioMemo'),
     keywords: ['voice', 'mic', 'dictate', 'transcribe', 'speech', 'capture'],
     keybinding: 'Mod-Shift-r',
     run: (context) => context.toggleAudioMemo(),
   },
   {
     id: 'theme.toggle',
-    title: 'Toggle theme',
+    title: () => appI18n.t('commands.toggleTheme'),
     keywords: ['dark', 'light', 'appearance'],
     run: (context) => context.toggleTheme(),
   },
   {
     id: 'sidebar.toggle',
-    title: 'Toggle sidebar',
+    title: () => appI18n.t('commands.toggleSidebar'),
     keywords: ['collapse', 'expand', 'navigation', 'focus'],
     keybinding: 'Mod-\\',
     run: (context) => context.toggleSidebar(),
   },
   {
     id: 'settings.open',
-    title: 'Open settings',
+    title: () => appI18n.t('commands.openSettings'),
     keywords: ['preferences', 'config', 'options'],
     keybinding: 'Mod-,',
     run: (context) => context.navigate({ kind: 'settings' }),
   },
   {
     id: 'shortcuts.show',
-    title: 'Keyboard shortcuts',
+    title: () => appI18n.t('commands.keyboardShortcuts'),
     keywords: ['cheat', 'sheet', 'keys', 'bindings', 'hotkeys', 'help'],
     keybinding: 'Mod-/',
     run: (context) => context.openShortcuts(),
   },
   {
     id: 'semantic.enable',
-    title: 'Enable semantic search',
+    title: () => appI18n.t('commands.enableSemanticSearch'),
     keywords: ['embeddings', 'ai', 'similar', 'model'],
     // Downloads the local model (~90MB) — deliberately opt-in, never
     // automatic: the first network fetch is the user's call. Persisting the
@@ -327,7 +336,7 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'index.rebuild',
-    title: 'Rebuild search index',
+    title: () => appI18n.t('commands.rebuildSearchIndex'),
     keywords: ['reindex', 'refresh'],
     run: async (context) => {
       const generation = context.generation()
@@ -339,7 +348,7 @@ const APP_COMMANDS: AppCommand[] = [
   },
   {
     id: 'dev.toggleDevtools',
-    title: 'Developer tools',
+    title: () => appI18n.t('commands.developerTools'),
     keywords: ['devtools', 'inspector', 'debug', 'console', 'inspect', 'web inspector'],
     // The web inspector ships in every build (see `src-tauri/src/devtools.rs`),
     // so users can always debug. Plain-browser dev has no native shell — and its

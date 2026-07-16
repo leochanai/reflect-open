@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setBridge, settingsSchema, type AiProviderConfig, type Settings } from '@reflect/core'
 import { SettingsProvider } from '@/providers/settings-provider'
+import { applyAppLanguage } from '@/i18n/i18n'
 import { resetOperations } from '@/lib/operations'
 import { AiProvidersSection } from './ai-providers-section'
 
@@ -142,6 +143,20 @@ describe('AiProvidersSection', () => {
     expect(screen.getByText(/abcd2/)).toBeTruthy()
     expect(screen.getByText('Default')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Make default' })).toBeTruthy()
+  })
+
+  it('localizes the integrated custom endpoint and connection action', async () => {
+    applyAppLanguage('zh-CN')
+    stored = {
+      aiProviders: [entry({ baseUrl: 'http://localhost:11434/v1' })],
+      defaultAiProviderId: 'id',
+    }
+    renderSection()
+
+    expect(
+      await screen.findByText('自定义端点 http://localhost:11434/v1'),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: '检测连接' })).toBeTruthy()
   })
 
   it('adds a model: key verified, then keychain + settings entry', async () => {
@@ -375,6 +390,33 @@ describe('AiProvidersSection', () => {
     await waitFor(() =>
       expect(dialog.getByRole('alert').textContent).toMatch(/rejected this API key/i),
     )
+    expect(secrets.size).toBe(0)
+    expect(saved).toEqual([])
+  })
+
+  it('lets the user cancel a pending probe without saving when it resolves later', async () => {
+    let resolveProbe!: (response: Response) => void
+    providerFetchMock.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        resolveProbe = resolve
+      }),
+    )
+    renderSection()
+    await waitFor(() => expect(screen.getByText(/No AI providers configured/)).toBeTruthy())
+
+    const dialog = openDialog()
+    fireEvent.change(dialog.getByLabelText('API key'), { target: { value: 'sk-cancelled' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add provider' }))
+    await waitFor(() => expect(providerFetchMock).toHaveBeenCalledTimes(1))
+
+    const cancel = dialog.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement
+    expect(cancel.disabled).toBe(false)
+    fireEvent.click(cancel)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await act(async () => {
+      resolveProbe(new Response(null, { status: 200 }))
+    })
     expect(secrets.size).toBe(0)
     expect(saved).toEqual([])
   })

@@ -28,12 +28,14 @@ import { resetNoteRowOverlays } from '@/hooks/note-row-overlay'
 import { setIndexProgress } from '@/lib/index-progress'
 import { dropIcloudStatusQuery, throttledInvalidateIndexQueries } from '@/lib/query-client'
 import { ensureWelcomeNote } from '@/lib/welcome-note'
+import { appI18n } from '@/i18n/i18n'
 import { closeSecondaryWindows } from '@/lib/windows/close-secondary-windows'
 import { isMainWindow, requireMainWindow } from '@/lib/windows/window-role'
 import { createGraphIndex } from './graph-index'
 import { useDesktopGraphBoot } from './use-desktop-graph-boot'
 import { useMobileGraphBoot, type MobileGraphBoot } from './use-mobile-graph-boot'
 import { useNoteWindowBoot } from './use-note-window-boot'
+import { useSettings } from './settings-provider'
 
 /** Lifecycle of the active graph (Plan 02 loading gate). */
 export type GraphStatus = 'loading' | 'choosing' | 'opening' | 'ready'
@@ -132,6 +134,7 @@ export function GraphProvider({
   children: ReactNode
   platform?: AppPlatform
 }) {
+  const { whenSettingsLoaded } = useSettings()
   const [status, setStatus] = useState<GraphStatus>('loading')
   const [graph, setGraph] = useState<GraphInfo | null>(null)
   const [recents, setRecents] = useState<RecentGraph[]>([])
@@ -270,10 +273,22 @@ export function GraphProvider({
           // first, ensureWelcomeNote returns immediately (marker already set),
           // so it no longer blocks time-to-first-workspace-paint. The note must
           // land before the reconcile indexes files — index.sync starts in the
-          // .finally so it always runs after the seed attempt.
+          // .finally so it always runs after settings hydration and the seed
+          // attempt. Waiting matters when an explicit English preference is
+          // loading: otherwise the default Chinese note can be stamped before
+          // LocaleProvider applies the persisted language.
           // Best-effort — a failed seed must never block opening.
           if (generation !== null) {
-            ensureWelcomeNote({ fileGeneration: info.generation, indexGeneration: generation })
+            whenSettingsLoaded()
+              .then(async () => {
+                if (seq !== openSeq.current) {
+                  return
+                }
+                await ensureWelcomeNote({
+                  fileGeneration: info.generation,
+                  indexGeneration: generation,
+                })
+              })
               .catch((err) => {
                 console.error('welcome seed failed:', errorMessage(err))
               })
@@ -309,7 +324,7 @@ export function GraphProvider({
       openChain.current = next
       return next
     },
-    [loadRecents, platform],
+    [loadRecents, platform, whenSettingsLoaded],
   )
 
   // The mobile bootstrap + onboarding slice (Plans 19/21) lives in its own
@@ -382,7 +397,7 @@ export function GraphProvider({
       const result = await open({
         directory: true,
         multiple: false,
-        title: 'Choose a graph folder',
+        title: appI18n.t('fileDialogs.chooseGraphFolder'),
         ...(await pickerDefaultPath(recents.length > 0)),
       })
       selected = typeof result === 'string' ? result : null
@@ -435,7 +450,7 @@ export function GraphProvider({
 
   const deleteGraph = useCallback(async (): Promise<void> => {
     if (!isMainWindow()) {
-      throw new Error('Deleting a graph is only available from the main window.')
+      throw new Error(appI18n.t('errors.deleteGraphMainOnly'))
     }
     if (graph === null) {
       return

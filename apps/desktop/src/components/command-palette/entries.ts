@@ -1,5 +1,5 @@
 import { dailyPath, parseSearchQuery } from '@reflect/core'
-import type { AppCommand } from '@/lib/commands/types'
+import { commandTitle, type AppCommand } from '@/lib/commands/types'
 import type { FilteredSearchHit, WikiSuggestion } from '@reflect/core'
 
 /**
@@ -37,7 +37,7 @@ export interface PaletteSections {
 const NOTE_CAP = 12
 
 function matchesCommand(command: AppCommand, query: string): boolean {
-  const haystack = [command.title, ...(command.keywords ?? [])].join(' ').toLowerCase()
+  const haystack = [commandTitle(command), ...(command.keywords ?? [])].join(' ').toLowerCase()
   return query
     .toLowerCase()
     .split(/\s+/)

@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Trash2 } from 'lucide-react'
 import {
   aiModelLabel,
@@ -40,6 +41,7 @@ export function AiProviderRow({
   onRemove,
   onTestConnection,
 }: AiProviderRowProps): ReactElement {
+  const { t } = useTranslation()
   const [connectionState, setConnectionState] =
     useState<AiProviderConnectionTestState>('idle')
   const providerLabel = aiProvider(config.provider).label
@@ -48,7 +50,7 @@ export function AiProviderRow({
 
   const remove = (): void => {
     onRemove(config.id).catch((error: unknown) => {
-      startOperation(`Removing ${name}`).fail(errorMessage(error))
+      startOperation(t('settings.providers.removing', { name })).fail(errorMessage(error))
     })
   }
 
@@ -66,11 +68,11 @@ export function AiProviderRow({
       <div className="min-w-0">
         <div className="truncate text-sm font-medium text-text">{name}</div>
         <p className="mt-0.5 text-xs text-text-muted">
-          API key <span className="font-mono">·····{config.keyHint}</span>
+          {t('settings.providers.apiKey')} <span className="font-mono">·····{config.keyHint}</span>
         </p>
         {config.baseUrl !== undefined ? (
           <p className="mt-0.5 truncate text-xs text-text-muted" title={config.baseUrl}>
-            Custom endpoint {config.baseUrl}
+            {t('settings.providers.customEndpoint', { url: config.baseUrl })}
           </p>
         ) : null}
         <AiProviderConnectionStatus state={connectionState} className="mt-1" />
@@ -85,11 +87,13 @@ export function AiProviderRow({
           className="text-text-secondary hover:bg-surface-hover hover:text-text"
         >
           {connectionState === 'testing' ? <Spinner /> : null}
-          {connectionState === 'testing' ? 'Testing…' : 'Test connection'}
+          {connectionState === 'testing'
+            ? t('settings.providers.testingConnection')
+            : t('settings.providers.testConnection')}
         </Button>
         {isDefault ? (
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-soft-text">
-            Default
+            {t('common.default')}
           </span>
         ) : (
           <Button
@@ -99,14 +103,14 @@ export function AiProviderRow({
             onClick={() => onMakeDefault(config.id)}
             className="text-text-secondary hover:bg-surface-hover hover:text-text"
           >
-            Make default
+            {t('common.makeDefault')}
           </Button>
         )}
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label={`Remove ${name}`}
+          aria-label={t('settings.providers.remove', { name })}
           onClick={remove}
           className="text-text-muted hover:bg-surface-hover hover:text-text"
         >

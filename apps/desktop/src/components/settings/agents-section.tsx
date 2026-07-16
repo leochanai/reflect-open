@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import {
@@ -23,6 +24,7 @@ import { useGraph } from '@/providers/graph-provider'
  * hides the entry through the same gate (see use-visible-settings-sections).
  */
 export function AgentsSection(): ReactElement | null {
+  const { t } = useTranslation()
   const { graph } = useGraph()
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
@@ -57,8 +59,8 @@ export function AgentsSection(): ReactElement | null {
   return (
     <SettingsSection id="agents">
       <SettingsField
-        legend="Agent skill"
-        description={`Teach Claude Code and other agents to read “${graph.name}” with the reflect CLI.`}
+        legend={t('settings.agents.title')}
+        description={t('settings.agents.description', { graph: graph.name })}
       >
         {status !== undefined ? (
           <div className="mt-2 flex flex-col gap-2">
@@ -67,18 +69,18 @@ export function AgentsSection(): ReactElement | null {
             </p>
             {status.installState === 'conflict' ? (
               <p className="text-xs text-destructive">
-                A file Reflect doesn’t manage already exists there. Move it aside to install.
+                {t('settings.agents.conflict')}
               </p>
             ) : (
               <div className="flex items-center gap-2">
                 {installed ? (
                   <span className="inline-flex items-center gap-1 text-xs text-text-secondary">
                     <Check aria-hidden className="size-3.5" />
-                    Installed
+                    {t('settings.agents.installed')}
                   </span>
                 ) : (
                   <Button size="xs" disabled={busy} onClick={() => void run(agentSkillInstall)}>
-                    {status.installState === 'stale' ? 'Update skill' : 'Install skill'}
+                    {status.installState === 'stale' ? t('settings.agents.update') : t('settings.agents.install')}
                   </Button>
                 )}
                 {status.installState !== 'missing' ? (
@@ -88,7 +90,7 @@ export function AgentsSection(): ReactElement | null {
                     disabled={busy}
                     onClick={() => void run(agentSkillUninstall)}
                   >
-                    Remove
+                    {t('common.remove')}
                   </Button>
                 ) : null}
               </div>

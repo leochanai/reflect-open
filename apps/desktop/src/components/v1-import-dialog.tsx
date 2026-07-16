@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
 import type { V1ImportState } from '@/providers/v1-import-provider'
+import { appI18n } from '@/i18n/i18n'
+import { useTranslation } from 'react-i18next'
 
 interface V1ImportDialogProps {
   state: V1ImportState
@@ -17,43 +19,36 @@ interface V1ImportDialogProps {
   onDismiss: () => void
 }
 
-function count(quantity: number, singular: string, plural: string): string {
-  return `${quantity} ${quantity === 1 ? singular : plural}`
-}
-
 /** The one-line result the dialog shows once an import completes. */
 export function summaryText(summary: GraphImportSummary): string {
-  const parts = [`${count(summary.importedFiles, 'file', 'files')} imported`]
+  const parts: string[] = [appI18n.t('v1Import.filesImported', { count: summary.importedFiles })]
   if (summary.mergedFiles > 0) {
-    parts.push(`${count(summary.mergedFiles, 'daily note', 'daily notes')} merged`)
+    parts.push(appI18n.t('v1Import.dailyMerged', { count: summary.mergedFiles }))
   }
   if (summary.renamedFiles > 0) {
-    parts.push(`${summary.renamedFiles} renamed to avoid a name clash`)
+    parts.push(appI18n.t('v1Import.renamed', { count: summary.renamedFiles }))
   }
   if (summary.skippedFiles > 0) {
-    parts.push(`${summary.skippedFiles} already present`)
+    parts.push(appI18n.t('v1Import.present', { count: summary.skippedFiles }))
   }
   if (summary.downloadedAssets > 0) {
-    parts.push(`${count(summary.downloadedAssets, 'attachment', 'attachments')} downloaded`)
+    parts.push(appI18n.t('v1Import.assetsDownloaded', { count: summary.downloadedAssets }))
   }
   const text = `${parts.join(', ')}.`
   if (summary.failedAssetDownloads === 0) {
     return text
   }
-  if (summary.failedAssetDownloads === 1) {
-    return `${text} 1 attachment couldn't be downloaded and still links to Reflect V1.`
-  }
-  return `${text} ${summary.failedAssetDownloads} attachments couldn't be downloaded and still link to Reflect V1.`
+  return `${text} ${appI18n.t('v1Import.assetFailed', { count: summary.failedAssetDownloads })}`
 }
 
 function stageText(progress: GraphImportProgress | null): string {
   if (progress === null) {
-    return 'Reading the export…'
+    return appI18n.t('v1Import.reading')
   }
   if (progress.stage === 'downloading') {
-    return `Downloading attachments… ${progress.done} of ${progress.total}`
+    return appI18n.t('v1Import.downloading', { done: progress.done, total: progress.total })
   }
-  return `Adding notes… ${progress.done} of ${progress.total}`
+  return appI18n.t('v1Import.adding', { done: progress.done, total: progress.total })
 }
 
 function stagePercent(progress: GraphImportProgress | null): number | undefined {
@@ -71,6 +66,7 @@ function stagePercent(progress: GraphImportProgress | null): number | undefined 
  * outcome and closes on demand.
  */
 export function V1ImportDialog({ state, onCancel, onDismiss }: V1ImportDialogProps): ReactElement {
+  const { t } = useTranslation()
   const running = state.phase === 'running'
   // Cancelling mid-write would leave a half-imported graph; the native side
   // only honours cancellation before writes start, so the button goes with it.
@@ -98,13 +94,13 @@ export function V1ImportDialog({ state, onCancel, onDismiss }: V1ImportDialogPro
       >
         {state.phase === 'running' ? (
           <>
-            <DialogTitle>Importing from Reflect V1</DialogTitle>
+            <DialogTitle>{t('v1Import.importing')}</DialogTitle>
             <DialogDescription role="status">{stageText(state.progress)}</DialogDescription>
             <Progress value={stagePercent(state.progress) ?? null} />
             {cancellable ? (
               <DialogFooter>
                 <Button variant="ghost" disabled={state.cancelling} onClick={onCancel}>
-                  {state.cancelling ? 'Cancelling…' : 'Cancel'}
+                  {state.cancelling ? t('v1Import.cancelling') : t('common.cancel')}
                 </Button>
               </DialogFooter>
             ) : null}
@@ -112,20 +108,20 @@ export function V1ImportDialog({ state, onCancel, onDismiss }: V1ImportDialogPro
         ) : null}
         {state.phase === 'done' ? (
           <>
-            <DialogTitle>Import complete</DialogTitle>
+            <DialogTitle>{t('v1Import.complete')}</DialogTitle>
             <DialogDescription role="status">{summaryText(state.summary)}</DialogDescription>
             <DialogFooter>
-              <Button onClick={onDismiss}>Done</Button>
+              <Button onClick={onDismiss}>{t('v1Import.done')}</Button>
             </DialogFooter>
           </>
         ) : null}
         {state.phase === 'failed' ? (
           <>
-            <DialogTitle>Import failed</DialogTitle>
+            <DialogTitle>{t('v1Import.failed')}</DialogTitle>
             <DialogDescription role="alert">{state.message}</DialogDescription>
             <DialogFooter>
               <Button variant="ghost" onClick={onDismiss}>
-                Close
+                {t('common.close')}
               </Button>
             </DialogFooter>
           </>

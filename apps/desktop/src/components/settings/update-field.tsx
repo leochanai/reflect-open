@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDownToLine, RefreshCw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useUpdate } from '@/providers/update-provider'
@@ -9,6 +10,7 @@ import { SettingsField } from './field'
  * whose label tracks the update lifecycle, with the outcome reported inline.
  */
 export function UpdateField(): ReactElement {
+  const { t } = useTranslation()
   const { state, checkNow, install, restart } = useUpdate()
 
   const action: {
@@ -19,33 +21,33 @@ export function UpdateField(): ReactElement {
   } = (() => {
     switch (state.phase) {
       case 'checking':
-        return { label: 'Checking…', icon: RefreshCw, run: undefined, spinning: true }
+        return { label: t('settings.updates.checking'), icon: RefreshCw, run: undefined, spinning: true }
       case 'available':
-        return { label: `Install ${state.version}`, icon: ArrowDownToLine, run: install }
+        return { label: t('settings.updates.install', { version: state.version }), icon: ArrowDownToLine, run: install }
       case 'downloading':
         return {
-          label: `Downloading${state.percent !== null ? ` ${state.percent}%` : '…'}`,
+          label: t('settings.updates.downloading', { progress: state.percent !== null ? ` ${state.percent}%` : '…' }),
           icon: ArrowDownToLine,
           run: undefined,
         }
       case 'ready':
-        return { label: 'Restart to update', icon: RotateCw, run: restart }
+        return { label: t('settings.updates.restart'), icon: RotateCw, run: restart }
       case 'error':
         // Retry what actually failed: a failed install still has its found
         // update (same contract as the sidebar row); a failed check re-checks.
         return state.during === 'install'
-          ? { label: 'Retry install', icon: ArrowDownToLine, run: install }
-          : { label: 'Check for updates', icon: RefreshCw, run: checkNow }
+          ? { label: t('settings.updates.retryInstall'), icon: ArrowDownToLine, run: install }
+          : { label: t('settings.updates.check'), icon: RefreshCw, run: checkNow }
       default:
-        return { label: 'Check for updates', icon: RefreshCw, run: checkNow }
+        return { label: t('settings.updates.check'), icon: RefreshCw, run: checkNow }
     }
   })()
 
   const run = action.run
   return (
     <SettingsField
-      legend="Updates"
-      description="Reflect checks for new versions on launch and installs them only when you say so."
+      legend={t('settings.updates.title')}
+      description={t('settings.updates.description')}
     >
       <div className="mt-3 flex items-center gap-3">
         <Button
@@ -65,7 +67,7 @@ export function UpdateField(): ReactElement {
         </Button>
         {state.phase === 'upToDate' ? (
           <span role="status" className="text-xs text-text-muted">
-            You're up to date.
+            {t('settings.updates.upToDate')}
           </span>
         ) : null}
         {state.phase === 'error' ? (

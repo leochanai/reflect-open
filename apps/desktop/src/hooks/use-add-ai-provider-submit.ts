@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { aiBaseUrlSchema, aiProvider, errorMessage, validateApiKey } from '@reflect/core'
 import { providerFetch } from '@/lib/provider-fetch'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
@@ -20,6 +21,8 @@ export interface UseAddAiProviderSubmitValue {
   unverified: boolean
   /** Clear the save-anyway downgrade — the key or provider changed. */
   resetUnverified: () => void
+  /** True only while Keychain/settings persistence is in flight. */
+  persisting: boolean
   /** Verify the draft's key against its provider, then persist it. */
   submit: (draft: NewAiProvider) => Promise<void>
 }
@@ -36,15 +39,32 @@ export function useAddAiProviderSubmit({
   onAdd,
   onDone,
 }: UseAddAiProviderSubmitOptions): UseAddAiProviderSubmitValue {
+  const { t } = useTranslation()
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [unverified, setUnverified] = useState(false)
+  const [persisting, setPersisting] = useState(false)
+  const submitAttempt = useRef(0)
+
+  useEffect(
+    () => () => {
+      // A dismissed form must not save when an old probe resolves later.
+      submitAttempt.current += 1
+    },
+    [],
+  )
 
   const resetUnverified = useCallback(() => {
+    // Provider/key/Base URL edits invalidate any in-flight decision as well
+    // as an already offered save-anyway downgrade.
+    submitAttempt.current += 1
     setUnverified(false)
   }, [])
 
   const submit = useCallback(
     async (draft: NewAiProvider): Promise<void> => {
+      const attempt = submitAttempt.current + 1
+      submitAttempt.current = attempt
+      let persistenceStarted = false
       setSubmitError(null)
       const apiKey = draft.apiKey.trim()
       try {
@@ -60,8 +80,15 @@ export function useAddAiProviderSubmit({
             providerFetch,
             baseUrl,
           )
+          if (submitAttempt.current !== attempt) {
+            return
+          }
           if (validation === 'invalid') {
-            setSubmitError(`${aiProvider(draft.provider).label} rejected this API key.`)
+            setSubmitError(
+              t('settings.providers.keyRejected', {
+                provider: aiProvider(draft.provider).label,
+              }),
+            )
             return
           }
           if (validation === 'unreachable') {
@@ -69,18 +96,31 @@ export function useAddAiProviderSubmit({
             return
           }
         }
+        if (submitAttempt.current !== attempt) {
+          return
+        }
+        persistenceStarted = true
+        setPersisting(true)
         await onAdd({
           ...draftWithoutBaseUrl,
           apiKey,
           ...(baseUrl !== undefined ? { baseUrl } : {}),
         })
-        onDone()
+        if (submitAttempt.current === attempt) {
+          onDone()
+        }
       } catch (error: unknown) {
-        setSubmitError(errorMessage(error))
+        if (submitAttempt.current === attempt) {
+          setSubmitError(errorMessage(error))
+        }
+      } finally {
+        if (persistenceStarted && submitAttempt.current === attempt) {
+          setPersisting(false)
+        }
       }
     },
-    [unverified, onAdd, onDone],
+    [unverified, onAdd, onDone, t],
   )
 
-  return { submitError, unverified, resetUnverified, submit }
+  return { submitError, unverified, resetUnverified, persisting, submit }
 }

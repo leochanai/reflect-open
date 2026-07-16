@@ -1,4 +1,5 @@
-import { useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AI_PROVIDERS,
   aiBaseUrlSchema,
@@ -19,6 +20,7 @@ import {
 } from '@/components/ui/select'
 import { useAddAiProviderSubmit } from '@/hooks/use-add-ai-provider-submit'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
+import { localizedAiBaseUrlIssue } from '@/lib/ai-base-url-validation'
 
 interface AddAiProviderDrawerProps {
   open: boolean
@@ -43,10 +45,28 @@ export function AddAiProviderDrawer({
   onOpenChange,
   onAdd,
 }: AddAiProviderDrawerProps): ReactElement {
+  const { t } = useTranslation()
+  const [submitting, setSubmitting] = useState(false)
+  const [persisting, setPersisting] = useState(false)
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent aria-label="Add AI provider">
-        {open ? <AddAiProviderSheet onAdd={onAdd} onClose={() => onOpenChange(false)} /> : null}
+    <Drawer
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen || !persisting) {
+          onOpenChange(nextOpen)
+        }
+      }}
+    >
+      <DrawerContent aria-label={t('settings.providers.dialogTitle')}>
+        {open ? (
+          <AddAiProviderSheet
+            onAdd={onAdd}
+            onClose={() => onOpenChange(false)}
+            submitting={submitting}
+            setSubmitting={setSubmitting}
+            setPersisting={setPersisting}
+          />
+        ) : null}
       </DrawerContent>
     </Drawer>
   )
@@ -56,25 +76,41 @@ export function AddAiProviderDrawer({
 function AddAiProviderSheet({
   onAdd,
   onClose,
+  submitting,
+  setSubmitting,
+  setPersisting,
 }: {
   onAdd: (draft: NewAiProvider) => Promise<void>
   onClose: () => void
+  submitting: boolean
+  setSubmitting: (submitting: boolean) => void
+  setPersisting: (persisting: boolean) => void
 }): ReactElement {
+  const { t } = useTranslation()
   const [providerId, setProviderId] = useState<AiProviderId>(AI_PROVIDERS[0].id)
   const [model, setModel] = useState(AI_PROVIDERS[0].models[0].id)
   const [baseUrl, setBaseUrl] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [isDefault, setIsDefault] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const { submitError, unverified, resetUnverified, submit } = useAddAiProviderSubmit({
+  const {
+    submitError,
+    unverified,
+    resetUnverified,
+    persisting,
+    submit,
+  } = useAddAiProviderSubmit({
     onAdd,
     onDone: onClose,
   })
+  useEffect(() => {
+    setPersisting(persisting)
+    return () => setPersisting(false)
+  }, [persisting, setPersisting])
   const provider = aiProvider(providerId)
   const parsedBaseUrl = baseUrl.trim() === '' ? null : aiBaseUrlSchema.safeParse(baseUrl)
   const baseUrlError =
     parsedBaseUrl !== null && !parsedBaseUrl.success
-      ? parsedBaseUrl.error.issues[0]?.message ?? 'Invalid Base URL.'
+      ? localizedAiBaseUrlIssue(t, parsedBaseUrl.error.issues[0]?.message)
       : null
 
   const submitDraft = async (): Promise<void> => {
@@ -94,16 +130,16 @@ function AddAiProviderSheet({
 
   return (
     <>
-      <DrawerTitle className="px-4 pt-1">Add AI provider</DrawerTitle>
+      <DrawerTitle className="px-4 pt-1">{t('settings.providers.dialogTitle')}</DrawerTitle>
       <div className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto px-4 pb-8 pt-3">
         <p className="text-sm text-text-muted">
-          The API key is stored in this device’s keychain, never in your graph — add it on each
-          device you chat from.
+          {t('settings.providers.mobileDescription')}
         </p>
 
         <div className="flex flex-col gap-1">
-          <span className={FIELD_LABEL_CLASS}>Provider</span>
+          <span className={FIELD_LABEL_CLASS}>{t('settings.providers.provider')}</span>
           <Select
+            disabled={submitting}
             value={provider.id}
             onValueChange={(value) => {
               const next = aiProvider(aiProviderIdSchema.parse(value))
@@ -113,7 +149,7 @@ function AddAiProviderSheet({
               resetUnverified()
             }}
           >
-            <SelectTrigger aria-label="Provider" className="w-full">
+            <SelectTrigger aria-label={t('settings.providers.provider')} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -127,16 +163,17 @@ function AddAiProviderSheet({
         </div>
 
         <label htmlFor="mobile-ai-base-url" className="flex flex-col gap-1">
-          <span className={FIELD_LABEL_CLASS}>Base URL (optional)</span>
+          <span className={FIELD_LABEL_CLASS}>{t('settings.providers.baseUrl')}</span>
           <Input
             id="mobile-ai-base-url"
-            aria-label="Base URL (optional)"
+            aria-label={t('settings.providers.baseUrl')}
             type="text"
             inputMode="url"
             placeholder={provider.defaultBaseUrl}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            disabled={submitting}
             value={baseUrl}
             onChange={(event) => {
               setBaseUrl(event.target.value)
@@ -149,15 +186,15 @@ function AddAiProviderSheet({
             </span>
           ) : (
             <span className="text-xs text-text-muted">
-              Leave blank for the provider default. HTTP is limited to localhost.
+              {t('settings.providers.baseUrlHelp')}
             </span>
           )}
         </label>
 
         <div className="flex flex-col gap-1">
-          <span className={FIELD_LABEL_CLASS}>Default model</span>
-          <Select value={model} onValueChange={setModel}>
-            <SelectTrigger aria-label="Default model" className="w-full">
+          <span className={FIELD_LABEL_CLASS}>{t('settings.providers.defaultModel')}</span>
+          <Select disabled={submitting} value={model} onValueChange={setModel}>
+            <SelectTrigger aria-label={t('settings.providers.defaultModel')} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -171,12 +208,13 @@ function AddAiProviderSheet({
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className={FIELD_LABEL_CLASS}>API key</span>
+          <span className={FIELD_LABEL_CLASS}>{t('settings.providers.apiKey')}</span>
           <Input
             type="password"
             placeholder={provider.keyPlaceholder}
             autoComplete="off"
             spellCheck={false}
+            disabled={submitting}
             value={apiKey}
             onChange={(event) => {
               setApiKey(event.target.value)
@@ -187,7 +225,7 @@ function AddAiProviderSheet({
 
         {parsedBaseUrl !== null && parsedBaseUrl.success ? (
           <InlineAlert tone="warning">
-            Your API key and permitted AI content will be sent directly to this custom endpoint.
+            {t('settings.providers.customEndpointNotice')}
           </InlineAlert>
         ) : null}
 
@@ -195,23 +233,24 @@ function AddAiProviderSheet({
           <input
             type="checkbox"
             className="accent-accent"
+            disabled={submitting}
             checked={isDefault}
             onChange={(event) => setIsDefault(event.target.checked)}
           />
-          <span className="text-sm text-text">Use as the default provider</span>
+          <span className="text-sm text-text">{t('settings.providers.useDefault')}</span>
         </label>
 
         {submitError !== null ? <InlineAlert tone="error">{submitError}</InlineAlert> : null}
         {unverified ? (
           <InlineAlert tone="warning">
-            Couldn’t reach {provider.label} to verify the key. Submit again to save it unverified.
+            {t('settings.providers.verifyFailed', { provider: provider.label })}
           </InlineAlert>
         ) : null}
         <Button
           disabled={apiKey.trim() === '' || baseUrlError !== null || submitting}
           onClick={() => void submitDraft()}
         >
-          {unverified ? 'Save anyway' : 'Add provider'}
+          {unverified ? t('settings.providers.saveAnyway') : t('settings.providers.addProvider')}
         </Button>
       </div>
     </>

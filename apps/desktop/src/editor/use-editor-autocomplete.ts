@@ -18,8 +18,10 @@ import { reportAmbiguousNoteTitle } from '@/editor/ambiguous-note-feedback'
 import { buildAutocompleteEntries } from '@/editor/wiki-autocomplete-entries'
 import { useContactsAuthorization } from '@/hooks/use-contacts-authorization'
 import { formatDayLabel, todayIso } from '@/lib/dates'
+import { localizedDateSuggestionPhrase } from '@/i18n/date-locale'
 import { createPersonNoteFromContact } from '@/lib/note-contact'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { useGraph } from '@/providers/graph-provider'
 import { useSettings } from '@/providers/settings-provider'
 
@@ -61,10 +63,10 @@ export function useEditorAutocomplete(): EditorAutocomplete {
       if (generation !== null) {
         const outcome = await resolveOrCreateNoteWithTitle(title, generation)
         if (outcome.kind === 'ambiguous') {
-          reportAmbiguousNoteTitle('Creating note', title)
+          reportAmbiguousNoteTitle(appI18n.t('operations.creatingNote'), title)
         } else if (outcome.kind === 'unavailable') {
-          startOperation('Creating note').fail(
-            `Couldn’t create “${title}” while a potentially matching note is unavailable. Try again when it is available on this device.`,
+          startOperation(appI18n.t('operations.creatingNote')).fail(
+            appI18n.t('editorUi.unavailableCreate', { title }),
           )
         }
       }
@@ -99,13 +101,13 @@ export function useEditorAutocomplete(): EditorAutocomplete {
         if (entry.kind === 'create') {
           return {
             target: entry.title,
-            label: `Create “${entry.title}”`,
+            label: appI18n.t('editorUi.createNamed', { title: entry.title }),
             // Insert happens in the menu; create the note in the background.
             // Best-effort: a failed create just leaves an unresolved link.
             onSelect: () => {
               void resolveOrCreateFromAutocomplete(entry.title).catch((error: unknown) => {
                 console.error('create-from-autocomplete failed:', error)
-                startOperation('Creating note').fail(errorMessage(error))
+                startOperation(appI18n.t('operations.creatingNote')).fail(errorMessage(error))
               })
             },
           }
@@ -115,7 +117,7 @@ export function useEditorAutocomplete(): EditorAutocomplete {
           return {
             target: contact.fullName,
             label: contact.fullName,
-            detail: contact.emails[0] ?? contact.phones[0] ?? 'Contact',
+            detail: contact.emails[0] ?? contact.phones[0] ?? appI18n.t('meeting.contact'),
             // Like the create row: the menu inserts the link text; the person
             // note is born in the background, prefilled from the contact.
             onSelect: () => {
@@ -133,7 +135,11 @@ export function useEditorAutocomplete(): EditorAutocomplete {
         // A generated date leads with its phrase ("Next Friday"), resolved day
         // as the detail; everything else keeps the title/alias/daily form.
         if (generated !== undefined && date !== null) {
-          return { target, label: generated.phrase, detail: formatDayLabel(date, settings.dateFormat) }
+          return {
+            target,
+            label: localizedDateSuggestionPhrase(generated.phrase),
+            detail: formatDayLabel(date, settings.dateFormat),
+          }
         }
         const label = date !== null ? formatDayLabel(date, settings.dateFormat) : title
         const detail =
@@ -141,7 +147,7 @@ export function useEditorAutocomplete(): EditorAutocomplete {
             ? `${alias} → ${title}`
             : date !== null
               ? path === null
-                ? `${date} · new`
+                ? `${date} · ${appI18n.t('editorUi.newDaily')}`
                 : date
               : undefined
         return { target, label, ...(detail !== undefined ? { detail } : {}) }

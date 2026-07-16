@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { applyAppLanguage } from '@/i18n/i18n'
 
 interface MenuItemOptionsForTest {
   readonly id?: string
@@ -40,7 +41,10 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { userAgent: 'Macintosh', maxTouchPoints: 0 })
   isTauri.mockReset().mockReturnValue(true)
   isMainWindow.mockReset().mockReturnValue(true)
-  submenuNew.mockClear()
+  submenuNew.mockReset().mockImplementation(async (_options: SubmenuOptionsForTest) => ({
+    setAsWindowsMenuForNSApp,
+    setAsHelpMenuForNSApp,
+  }))
   menuNew.mockClear()
   setAsAppMenu.mockClear()
   setAsWindowsMenuForNSApp.mockClear()
@@ -105,6 +109,38 @@ describe('appMenuLayout', () => {
 })
 
 describe('installNativeMenu', () => {
+  it('finishes in the persisted language when hydration races the startup install', async () => {
+    applyAppLanguage('zh-CN')
+    let releaseBuild = (): void => {}
+    const buildGate = new Promise<void>((resolve) => {
+      releaseBuild = resolve
+    })
+    submenuNew.mockImplementation(async (_options: SubmenuOptionsForTest) => {
+      await buildGate
+      return { setAsWindowsMenuForNSApp, setAsHelpMenuForNSApp }
+    })
+
+    const startupInstall = installNativeMenu()
+    await vi.waitFor(() => expect(submenuNew).toHaveBeenCalledTimes(6))
+    expect(submenuNew.mock.calls.slice(0, 6).map(([options]) => options.text)).toContain('文件')
+
+    // The persisted English preference lands while Submenu.new is pending.
+    // The listener must already be active so a second, serialized install wins.
+    applyAppLanguage('en-US')
+    releaseBuild()
+    await startupInstall
+    await vi.waitFor(() => expect(menuNew).toHaveBeenCalledTimes(2))
+
+    expect(submenuNew.mock.calls.slice(-6).map(([options]) => options.text)).toEqual([
+      'Reflect',
+      'File',
+      'Edit',
+      'View',
+      'Window',
+      'Help',
+    ])
+  })
+
   it('installs sidebar.toggle as a native Command+\\ menu accelerator', async () => {
     const dispatch = vi.fn()
     setMenuCommandDispatch(dispatch)

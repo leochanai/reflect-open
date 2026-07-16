@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { isDeviceFlowConfigured, saveGithubAuth, type GithubUser } from '@reflect/core'
 import { InlineAlert } from '@/components/inline-alert'
@@ -35,6 +36,7 @@ const FIELD_LABEL_CLASS = 'text-xs font-medium text-text-secondary'
  * wizard uses to connect `owner/name` without ever asking for the owner.
  */
 export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): ReactElement {
+  const { t } = useTranslation()
   const deviceFlow = useDeviceFlowAuth()
   const pat = useAsyncAction()
   const [patValue, setPatValue] = useState('')
@@ -81,7 +83,7 @@ export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): Rea
   async function verifyAndFinish(): Promise<void> {
     const user = await fetchSignedInUser()
     if (user === null) {
-      throw new Error('GitHub rejected that token — check it and try again.')
+      throw new Error(t('settings.github.rejectedToken'))
     }
     reportAuthed(user)
   }
@@ -122,7 +124,7 @@ export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): Rea
   async function savePat(): Promise<void> {
     const token = patValue.trim()
     if (token.length === 0) {
-      pat.setError('Paste a token first.')
+      pat.setError(t('settings.github.pasteTokenFirst'))
       return
     }
     // Keychain writes can fail (locked keychain, denied access) and GitHub
@@ -147,33 +149,31 @@ export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): Rea
               disabled={deviceFlow.busy || pat.pending}
               size="sm"
             >
-              Sign in with GitHub
+              {t('settings.github.signIn')}
             </Button>
             <button
               type="button"
               className="text-left text-xs text-text-muted underline"
               onClick={() => setUsePat(true)}
             >
-              Use a personal access token instead
+              {t('settings.github.useToken')}
             </button>
           </>
         ) : (
           <>
             <p className="text-xs text-text-muted">
-              Paste a fine-grained personal access token with <strong>Contents</strong> read/write
-              access to{' '}
-              {repoName !== undefined ? (
-                <>
-                  the <strong>{repoName}</strong> repository
-                </>
-              ) : (
-                'your backup repository'
-              )}{' '}
-              (GitHub → Settings → Developer settings → Fine-grained tokens). It is stored in
-              your OS keychain, never in your graph.
+              <Trans
+                i18nKey={
+                  repoName === undefined
+                    ? 'settings.github.tokenInstructions'
+                    : 'settings.github.tokenInstructionsForRepo'
+                }
+                values={{ repoName }}
+                components={{ permission: <strong />, repo: <strong /> }}
+              />
             </p>
             <label className="flex flex-col gap-1">
-              <span className={FIELD_LABEL_CLASS}>Personal access token</span>
+              <span className={FIELD_LABEL_CLASS}>{t('settings.github.personalToken')}</span>
               <Input
                 autoFocus
                 type="password"
@@ -183,7 +183,7 @@ export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): Rea
               />
             </label>
             <Button onClick={() => void savePat()} disabled={pat.pending} size="sm">
-              {pat.pending ? 'Checking…' : 'Save token'}
+              {pat.pending ? t('settings.github.checking') : t('settings.github.saveToken')}
             </Button>
             {isDeviceFlowConfigured() ? (
               <button
@@ -191,7 +191,7 @@ export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): Rea
                 className="text-left text-xs text-text-muted underline"
                 onClick={() => setUsePat(false)}
               >
-                Sign in with GitHub instead
+                {t('settings.github.signInInstead')}
               </button>
             ) : null}
           </>
@@ -200,23 +200,25 @@ export function GithubAuthStep({ onAuthed, repoName }: GithubAuthStepProps): Rea
         <div className="flex flex-col gap-2">
           <p className="text-xs text-text-muted">
             {copyState === 'copied'
-              ? 'Code copied — paste it on the GitHub page:'
-              : 'GitHub will ask for this one-time code:'}
+              ? t('settings.github.codeCopied')
+              : t('settings.github.oneTimeCode')}
           </p>
           <p className="select-text text-center font-mono text-xl tracking-[0.3em] text-text">
             {flowView.userCode}
           </p>
           <Button size="sm" onClick={() => void copyCodeAndOpen(flowView)}>
-            {copyState === 'failed' ? 'Open GitHub' : 'Copy code and open GitHub'}
+            {copyState === 'failed'
+              ? t('settings.github.openGithub')
+              : t('settings.github.copyOpenGithub')}
           </Button>
           {copyState === 'failed' ? (
             <p className="text-xs text-text-muted">
-              Couldn’t copy automatically — select the code above and copy it first.
+              {t('settings.github.copyFailed')}
             </p>
           ) : null}
           {openFailed ? (
             <p className="select-text text-xs text-text-muted">
-              Couldn’t open the browser — visit {flowView.verificationUri} yourself.
+              {t('settings.github.browserFailed', { url: flowView.verificationUri })}
             </p>
           ) : null}
         </div>

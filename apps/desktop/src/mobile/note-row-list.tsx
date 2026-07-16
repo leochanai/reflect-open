@@ -1,4 +1,5 @@
 import { type ReactElement, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pin } from 'lucide-react'
 import { Virtualizer } from 'virtua'
 import type { HighlightSegment } from '@reflect/core'
@@ -43,6 +44,7 @@ function renderHighlightedSegments(segments: HighlightSegment[]): ReactNode {
  * the plain list, the filtered feed, and search results — V1's one row shape.
  */
 export function NoteRowList({ rows, onOpen }: NoteRowListProps): ReactElement {
+  const { t } = useTranslation()
   const { settings } = useSettings()
 
   return (
@@ -65,7 +67,7 @@ export function NoteRowList({ rows, onOpen }: NoteRowListProps): ReactElement {
               {row.isPinned && (
                 <>
                   <Pin aria-hidden className="size-3 shrink-0 self-center text-text-muted" />
-                  <span className="sr-only">Pinned</span>
+                  <span className="sr-only">{t('noteActions.pinned')}</span>
                 </>
               )}
               <span className="min-w-0 flex-1 truncate text-sm font-medium">

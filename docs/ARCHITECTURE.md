@@ -287,6 +287,26 @@ Engineering constraints are:
 - do not place internal diagnostics ahead of the current note, input, result,
   recovery action, or sync status the user actually needs.
 
+### Localization boundary
+
+- `apps/desktop/src/i18n/` owns the bundled `zh-CN` and `en-US` resources,
+  typed translation keys, date-fns locale selection, and the single i18next
+  instance shared by the macOS/iOS React surfaces.
+- `settings.appLanguage` is a device-level setting. Its schema fallback is
+  `zh-CN`; the production entry applies that default before the first React
+  render, then `LocaleProvider` applies the persisted preference after settings
+  hydration.
+- React surfaces subscribe through `react-i18next`. Shell controllers and
+  non-React helpers read the same instance through `appI18n`; do not create a
+  second translation store or duplicate localized constants in feature code.
+- Native menu construction reads translated command/menu labels and rebuilds
+  on `languageChanged`. Date and month formatting use the matching date-fns
+  locale. Tests initialize the shared instance with an English baseline and
+  switch explicitly when asserting Chinese behavior.
+- Locale changes affect presentation and future app-seeded defaults only. They
+  do not migrate paths, rewrite existing notes, or translate provider/OS
+  diagnostic payloads whose original detail is needed for recovery.
+
 ## Code conventions
 
 - Kebab-case directories and TypeScript/React filenames.

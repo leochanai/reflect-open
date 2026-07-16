@@ -9,12 +9,13 @@ import {
 import { reportAmbiguousNoteTitle } from '@/editor/ambiguous-note-feedback'
 import { useNoteLinkNavigation } from '@/hooks/use-note-link-navigation'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { useLinkIntentGuard } from '@/lib/windows/use-link-intent-guard'
 import { routeForPath, type NoteRoute } from '@/routing/route'
 
 function reportUnavailableNoteTitle(title: string): void {
-  startOperation('Opening link').fail(
-    `Couldn’t open “${title}” because a matching note is currently unavailable. Try again when it is available on this device.`,
+  startOperation(appI18n.t('operations.openingLink')).fail(
+    appI18n.t('editorUi.unavailableTitle', { title }),
   )
 }
 
@@ -84,7 +85,7 @@ export function useWikiLinkNavigation(
             } else if (resolution.kind === 'missing') {
               open({ kind: 'daily', date: normalized.date })
             } else if (resolution.kind === 'ambiguous') {
-              reportAmbiguousNoteTitle('Opening link', normalized.raw)
+              reportAmbiguousNoteTitle(appI18n.t('operations.openingLink'), normalized.raw)
             } else {
               reportUnavailableNoteTitle(normalized.raw)
             }
@@ -96,7 +97,7 @@ export function useWikiLinkNavigation(
               return
             }
             if (outcome.kind === 'ambiguous') {
-              reportAmbiguousNoteTitle('Opening link', normalized.raw)
+              reportAmbiguousNoteTitle(appI18n.t('operations.openingLink'), normalized.raw)
             } else if (outcome.kind === 'unavailable') {
               reportUnavailableNoteTitle(normalized.raw)
             } else {
@@ -117,7 +118,7 @@ export function useWikiLinkNavigation(
           }
         } catch (err) {
           console.error('wiki-link resolution failed:', err)
-          startOperation('Opening link').fail(errorMessage(err))
+          startOperation(appI18n.t('operations.openingLink')).fail(errorMessage(err))
         }
       })()
     },

@@ -28,6 +28,7 @@ import {
 import { setBackupFlusher } from '@/lib/backup-flush'
 import { invalidateGithubAuth } from '@/lib/github-auth-state'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { isMobileSurface } from '@/lib/platform-surface'
 import { providerFetch } from '@/lib/provider-fetch'
 import { throttledInvalidateIndexQueries } from '@/lib/query-client'
@@ -307,8 +308,7 @@ export function createBackupController(options: BackupControllerOptions): Backup
           status: {
             state: 'error',
             errorKind: 'rejected',
-            message:
-              'HTTPS isn’t supported for this host yet — switch the remote to its SSH form: git remote set-url origin git@<host>:<owner>/<repo>.git',
+            message: appI18n.t('settings.backup.httpsUnsupported'),
           },
         })
         return
@@ -332,7 +332,9 @@ export function createBackupController(options: BackupControllerOptions): Backup
         onLargeFilesSkipped: (files) => {
           // Surface the guardrail loudly: these files are NOT in the backup.
           const names = files.map((file) => file.path).join(', ')
-          startOperation('Backing up').fail(`Too large to back up (kept local): ${names}`)
+          startOperation(appI18n.t('operations.backingUp')).fail(
+            appI18n.t('settings.backup.tooLarge', { names }),
+          )
         },
         onRemoteChanges,
       })
@@ -385,7 +387,7 @@ export function createBackupController(options: BackupControllerOptions): Backup
   async function requireToken(): Promise<string> {
     const token = await getGithubToken(providerFetch)
     if (token === null) {
-      throw new ReflectError('auth', 'Connect GitHub first (no credential stored)')
+      throw new ReflectError('auth', appI18n.t('settings.backup.connectFirst'))
     }
     return token
   }

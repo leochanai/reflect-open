@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { errorMessage, type NoteListEntry } from '@reflect/core'
 import { deleteOpenNote } from '@/lib/note-delete'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { useGraph } from '@/providers/graph-provider'
 import { allNotesListPrefix } from './all-notes-query'
 
@@ -53,10 +54,12 @@ export function useNoteTrash(): NoteTrash {
       const root = graph?.root
       if (generation === undefined || root === undefined) {
         // No graph to trash into — report it; never a silent success.
-        startOperation('Trashing notes').fail('No graph is open.')
+        startOperation(appI18n.t('operations.trashingNotes')).fail(
+          appI18n.t('common.noGraphOpen'),
+        )
         return false
       }
-      const operation = startOperation('Trashing notes')
+      const operation = startOperation(appI18n.t('operations.trashingNotes'))
       setIsTrashing(true)
       let failures = 0
       let lastError: unknown = null

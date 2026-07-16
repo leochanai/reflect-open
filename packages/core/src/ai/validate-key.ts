@@ -29,6 +29,9 @@ interface ValidateApiKeyOptions {
   acceptAppReviewStub?: boolean
 }
 
+/** Connection probes must always settle so add/test UI cannot spin forever. */
+export const API_KEY_VALIDATION_TIMEOUT_MS = 15_000
+
 const PROBES: Record<AiProviderId, KeyProbe> = {
   openai: {
     path: 'models',
@@ -100,14 +103,30 @@ export async function validateApiKey(
       ? 'https://ollama.com/api/ps'
       : endpointUrl(baseUrl ?? defaultBaseUrl, probe.path)
   let response: Response
+  const controller = new AbortController()
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort()
+      reject(new DOMException('The provider probe timed out.', 'TimeoutError'))
+    }, API_KEY_VALIDATION_TIMEOUT_MS)
+  })
   try {
-    response = await fetchFn(url, {
-      method: 'GET',
-      headers: probe.headers(apiKey),
-      redirect: 'error',
-    })
+    response = await Promise.race([
+      fetchFn(url, {
+        method: 'GET',
+        headers: probe.headers(apiKey),
+        redirect: 'error',
+        signal: controller.signal,
+      }),
+      timeout,
+    ])
   } catch {
     return 'unreachable'
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId)
+    }
   }
   if (response.ok) {
     return 'valid'

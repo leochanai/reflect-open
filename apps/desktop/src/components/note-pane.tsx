@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ExitBoundaryHandler } from '@meowdown/core'
 import { detectConflictMarkers, isDaily, isTemplatePath, untitledNoteSeed } from '@reflect/core'
 import { BacklinksPanel } from '@/components/backlinks-panel'
@@ -119,6 +120,7 @@ export function NotePaneComponent({
   registerHandle,
   onExitBoundary,
 }: NotePaneProps): ReactElement {
+  const { t } = useTranslation()
   const { graph } = useGraph()
   const { settings } = useSettings()
   const generation = graph?.generation ?? null
@@ -243,7 +245,7 @@ export function NotePaneComponent({
           className,
         )}
       >
-        Loading note…
+        {t('notePane.loading')}
       </div>
     )
   }
@@ -259,7 +261,7 @@ export function NotePaneComponent({
           className,
         )}
       >
-        Couldn’t open {path}: {document.error}
+        {t('notePane.openFailed', { path, error: document.error ?? '' })}
       </div>
     )
   }
@@ -294,19 +296,20 @@ export function NotePaneComponent({
   )
 
   return (
-    <div className={cn('relative', className)} aria-label={`Editing ${path}`}>
+    <div className={cn('relative', className)} aria-label={t('notePane.editing', { path })}>
       <div className={gutterClassName}>
         {document.error !== null ? (
           <InlineAlert tone="error" className="mb-4">
-            Saving failed: {document.error}. Your edits are kept in the editor and the next
-            successful save will persist them.
+            {t('notePane.saveFailed', { error: document.error })}
           </InlineAlert>
         ) : null}
 
         {saveError !== null ? (
           <InlineAlert tone="error" className="mb-4">
-            Couldn’t save the {saveError.kind === 'image' ? 'pasted image' : 'file'}:{' '}
-            {saveError.message}. It was not added to the note.
+            {t('notePane.assetSaveFailed', {
+              kind: saveError.kind === 'image' ? t('notePane.pastedImage') : t('notePane.file'),
+              error: saveError.message,
+            })}
           </InlineAlert>
         ) : null}
 

@@ -15,13 +15,16 @@ import {
 import { setNoteRowOverlay } from '@/hooks/note-row-overlay'
 import { commitNoteFrontmatter, readNoteSource } from '@/lib/note-frontmatter'
 import { startOperation } from '@/lib/operations'
+import { appI18n } from '@/i18n/i18n'
 import { providerFetch } from '@/lib/provider-fetch'
 
 const activeGistOperations = new Set<string>()
 
 function claimGistOperation(path: string): boolean {
   if (activeGistOperations.has(path)) {
-    startOperation('Gist operation already running').fail('Wait for the current gist operation to finish')
+    startOperation(appI18n.t('operations.gistAlreadyRunning')).fail(
+      appI18n.t('gist.wait'),
+    )
     return false
   }
   activeGistOperations.add(path)
@@ -60,17 +63,17 @@ export async function publishNoteToGist(path: string, generation: number): Promi
   // one — and `upsertFrontmatter` rightly refuses to rewrite a header it
   // can't parse. That refusal must come *before* the gist exists, not after.
   if (parsed.frontmatterWarning !== undefined) {
-    throw new ReflectError('parse', 'The note has invalid frontmatter — fix it before publishing')
+    throw new ReflectError('parse', appI18n.t('gist.invalidPublish'))
   }
 
   const body = splitFrontmatter(source).body
   if (body.trim() === '') {
-    throw new ReflectError('io', 'The note is empty — nothing to publish')
+    throw new ReflectError('io', appI18n.t('gist.empty'))
   }
 
   const token = await getGithubToken(providerFetch)
   if (token === null) {
-    throw new ReflectError('auth', 'Connect GitHub in Settings to publish gists')
+    throw new ReflectError('auth', appI18n.t('gist.connectPublish'))
   }
 
   const filename = gistFilename(parsed.title)
@@ -117,7 +120,7 @@ export async function unpublishNoteGist(path: string, generation: number): Promi
   const source = await readNoteSource(path)
   const parsed = parseNote({ path, source })
   if (parsed.frontmatterWarning !== undefined) {
-    throw new ReflectError('parse', 'The note has invalid frontmatter — fix it before unpublishing')
+    throw new ReflectError('parse', appI18n.t('gist.invalidUnpublish'))
   }
 
   const previous = parsed.frontmatter.gist
@@ -127,7 +130,7 @@ export async function unpublishNoteGist(path: string, generation: number): Promi
 
   const token = await getGithubToken(providerFetch)
   if (token === null) {
-    throw new ReflectError('auth', 'Connect GitHub in Settings to unpublish gists')
+    throw new ReflectError('auth', appI18n.t('gist.connectUnpublish'))
   }
 
   await commitNoteFrontmatter(path, { gist: false }, generation)
@@ -158,7 +161,7 @@ export async function runGistPublish(path: string, generation: number): Promise<
     return null
   }
   try {
-    const operation = startOperation('Publishing gist')
+    const operation = startOperation(appI18n.t('operations.publishingGist'))
     let url: string
     try {
       url = await publishNoteToGist(path, generation)
@@ -172,9 +175,9 @@ export async function runGistPublish(path: string, generation: number): Promise<
     setNoteRowOverlay(path, generation, { gistUrl: url, gistStale: false })
     try {
       await navigator.clipboard.writeText(url)
-      startOperation('Gist link copied').done()
+      startOperation(appI18n.t('operations.gistLinkCopied')).done()
     } catch (cause) {
-      startOperation('Copying the gist link').fail(errorMessage(cause))
+      startOperation(appI18n.t('operations.copyingGistLink')).fail(errorMessage(cause))
     }
     return url
   } finally {
@@ -192,7 +195,7 @@ export async function runGistUnpublish(path: string, generation: number): Promis
     return false
   }
   try {
-    const operation = startOperation('Unpublishing gist')
+    const operation = startOperation(appI18n.t('operations.unpublishingGist'))
     try {
       await unpublishNoteGist(path, generation)
     } catch (cause) {

@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   aiProvider,
   errorMessage,
@@ -46,6 +47,7 @@ export function AiProviderActionsDrawer({
   onRemove,
   onTestConnection,
 }: AiProviderActionsDrawerProps): ReactElement {
+  const { t } = useTranslation()
   const [removing, setRemoving] = useState(false)
   const [connectionTest, setConnectionTest] = useState<ProviderConnectionTest | null>(null)
   const connectionTestAttempt = useRef(0)
@@ -94,7 +96,7 @@ export function AiProviderActionsDrawer({
 
   return (
     <Drawer open={open} onOpenChange={changeOpen}>
-      <DrawerContent aria-label="Manage AI provider">
+      <DrawerContent aria-label={t('settings.providers.manage')}>
         {provider !== null ? (
           <>
             <DrawerTitle className="px-4 pt-1">
@@ -102,19 +104,23 @@ export function AiProviderActionsDrawer({
             </DrawerTitle>
             {provider.baseUrl !== undefined ? (
               <p className="break-all px-4 pt-2 text-xs text-text-muted">
-                Custom endpoint {provider.baseUrl}
+                {t('settings.providers.customEndpoint', { url: provider.baseUrl })}
               </p>
             ) : null}
             <div className="flex flex-col gap-6 px-4 pb-8 pt-4">
               <div className="flex flex-col gap-2">
                 <SettingsGroup>
                   <SettingsActionRow
-                    label="Test connection"
+                    label={t('settings.providers.testConnection')}
                     pending={connectionState === 'testing'}
                     onPress={() => void testConnection(provider)}
                   />
                   <SettingsActionRow
-                    label={isDefault ? 'Default provider' : 'Use as default'}
+                    label={
+                      isDefault
+                        ? t('settings.providers.defaultProvider')
+                        : t('settings.providers.useAsDefault')
+                    }
                     disabled={isDefault}
                     onPress={() => {
                       onMakeDefault(provider.id)
@@ -122,7 +128,7 @@ export function AiProviderActionsDrawer({
                     }}
                   />
                   <SettingsActionRow
-                    label="Remove provider"
+                    label={t('settings.providers.removeProvider')}
                     tone="destructive"
                     pending={removing}
                     onPress={() => void remove(provider.id)}

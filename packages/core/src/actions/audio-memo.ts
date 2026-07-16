@@ -275,6 +275,7 @@ async function memoNoteBody(input: {
     const text = await transcribeAudio({
       provider: input.config.provider,
       apiKey: input.apiKey,
+      baseUrl: input.config.baseUrl,
       audio: input.audio,
       mimeType: input.memo.mimeType,
       fetchFn: input.fetchFn,
@@ -307,7 +308,6 @@ async function memoNoteBody(input: {
     }
   }
 }
-
 /** The category note every audio-memo section backlinks. */
 const MEMOS_NOTE_TITLE = 'Audio memos'
 /**

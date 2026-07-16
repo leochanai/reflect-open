@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { parseNote, setBridge, isPinned } from '@reflect/core'
 import { ensureWelcomeNote, WELCOME_NOTE_PATH, WELCOME_SEEDED_META_KEY } from './welcome-note'
+import { applyAppLanguage, TEST_APP_LANGUAGE } from '@/i18n/i18n'
 
 interface WrittenNote {
   path: string
@@ -45,6 +46,7 @@ const GENERATIONS = { fileGeneration: 1, indexGeneration: 7 }
 
 afterEach(() => {
   setBridge(null)
+  applyAppLanguage(TEST_APP_LANGUAGE)
 })
 
 describe('ensureWelcomeNote', () => {
@@ -71,6 +73,16 @@ describe('ensureWelcomeNote', () => {
     expect(await ensureWelcomeNote(GENERATIONS)).toBe(false)
     expect(graph.written).toHaveLength(0)
     expect(graph.meta[WELCOME_SEEDED_META_KEY]).toBe('true')
+  })
+
+  it('seeds a Chinese welcome note when the app language is Simplified Chinese', async () => {
+    applyAppLanguage('zh-CN')
+    const graph = installFakeBridge({})
+
+    expect(await ensureWelcomeNote(GENERATIONS)).toBe(true)
+    expect(graph.written[0]!.path).toBe('notes/如何使用-reflect.md')
+    expect(graph.written[0]!.contents).toContain('# 如何使用 Reflect')
+    expect(graph.written[0]!.contents).toContain('[[双向链接]]')
   })
 
   it('does nothing once marked — an emptied graph is not re-onboarded', async () => {

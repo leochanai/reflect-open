@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APP_REVIEW_STUB_KEY } from './audio-memo-review-stub'
-import { validateApiKey } from './validate-key'
+import { API_KEY_VALIDATION_TIMEOUT_MS, validateApiKey } from './validate-key'
 
 function fetchReturning(status: number): typeof fetch {
   return async () => new Response(null, { status })
@@ -9,6 +9,10 @@ function fetchReturning(status: number): typeof fetch {
 const fetchThrowing: typeof fetch = async () => {
   throw new TypeError('network down')
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('validateApiKey', () => {
   it('sends the provider-specific auth headers to the model-listing endpoint', async () => {
@@ -105,5 +109,15 @@ describe('validateApiKey', () => {
     expect(await validateApiKey('openai', 'sk-test', fetchReturning(500))).toBe('unreachable')
     expect(await validateApiKey('openai', 'sk-test', fetchReturning(429))).toBe('unreachable')
     expect(await validateApiKey('openai', 'sk-test', fetchThrowing)).toBe('unreachable')
+  })
+
+  it('settles a stalled provider probe as unreachable after the timeout', async () => {
+    vi.useFakeTimers()
+    const stalledFetch: typeof fetch = async () => new Promise<Response>(() => {})
+
+    const validation = validateApiKey('openai', 'sk-test', stalledFetch)
+    await vi.advanceTimersByTimeAsync(API_KEY_VALIDATION_TIMEOUT_MS)
+
+    await expect(validation).resolves.toBe('unreachable')
   })
 })

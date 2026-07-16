@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { requestContactsAccess } from '@reflect/core'
 import { InlineAlert } from '@/components/inline-alert'
@@ -32,6 +33,7 @@ const CONTACTS_PRIVACY_PANE =
  * {@link useVisibleSettingsSections}.
  */
 export function IntegrationsSection(): ReactElement | null {
+  const { t } = useTranslation()
   const { settings, updateSettings } = useSettings()
   const authorization = useContactsAuthorization()
   const refreshAuthorization = useRefreshContactsAuthorization()
@@ -92,8 +94,8 @@ export function IntegrationsSection(): ReactElement | null {
       {contactsAvailable ? (
         <div>
           <SettingsSwitchField
-            legend="Contacts"
-            description="Suggest a contact's email and phone when a note's title matches their name."
+            legend={t('settings.integrations.contacts')}
+            description={t('settings.integrations.contactsDescription')}
             checked={settings.contactsEnabled}
             onCheckedChange={(checked) => {
               if (checked) {
@@ -106,7 +108,7 @@ export function IntegrationsSection(): ReactElement | null {
           {showDenied ? (
             <div className="px-4 pb-3.5">
               <InlineAlert tone="warning">
-                Reflect doesn’t have contacts access.{' '}
+                {t('settings.integrations.contactsDenied')}{' '}
                 <button
                   type="button"
                   className="font-medium underline underline-offset-2"
@@ -119,22 +121,22 @@ export function IntegrationsSection(): ReactElement | null {
                     })
                   }}
                 >
-                  Open System Settings
+                  {t('settings.integrations.openSystemSettings')}
                 </button>{' '}
-                to allow it, then return here.
+                {t('settings.integrations.allowThenReturn')}
               </InlineAlert>
             </div>
           ) : null}
           {showPrompt ? (
             <div className="px-4 pb-3.5">
               <InlineAlert tone="warning">
-                Reflect hasn’t asked for contacts access yet.{' '}
+                {t('settings.integrations.contactsNotAsked')}{' '}
                 <button
                   type="button"
                   className="font-medium underline underline-offset-2"
                   onClick={() => void promptForAccess()}
                 >
-                  Allow contacts access
+                  {t('settings.integrations.allowContacts')}
                 </button>
               </InlineAlert>
             </div>

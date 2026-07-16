@@ -1,4 +1,5 @@
 import { useEffect, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useForm, useWatch } from 'react-hook-form'
 import {
   AI_PROVIDERS,
@@ -26,6 +27,7 @@ import {
 import { InlineAlert } from '@/components/inline-alert'
 import { useAddAiProviderSubmit } from '@/hooks/use-add-ai-provider-submit'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
+import { localizedAiBaseUrlIssue } from '@/lib/ai-base-url-validation'
 import { ModelCombobox } from './model-combobox'
 
 interface AddAiProviderDialogProps {
@@ -53,6 +55,7 @@ const FIELD_LABEL_CLASS = 'text-xs font-medium text-text-secondary'
  * failure keeps the dialog open with the typed key intact for a retry.
  */
 export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps): ReactElement {
+  const { t } = useTranslation()
   const { register, control, handleSubmit, setValue, formState } = useForm<AddAiProviderForm>({
     defaultValues: {
       provider: AI_PROVIDERS[0].id,
@@ -62,7 +65,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
       isDefault: false,
     },
   })
-  const { submitError, unverified, resetUnverified, submit } = useAddAiProviderSubmit({
+  const { submitError, unverified, resetUnverified, persisting, submit } = useAddAiProviderSubmit({
     onAdd,
     onDone: onClose,
   })
@@ -85,6 +88,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
   const selectedModel = useWatch({ control, name: 'model' })
   const baseUrl = useWatch({ control, name: 'baseUrl' })
   const provider = aiProvider(providerId)
+  const submitting = formState.isSubmitting
   const hasValidCustomBaseUrl =
     baseUrl.trim() !== '' && aiBaseUrlSchema.safeParse(baseUrl).success
 
@@ -93,15 +97,20 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
   })
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
+    <Dialog
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !persisting) onClose()
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         className="max-h-[calc(100dvh-2rem)] max-w-sm overflow-y-auto"
       >
         <DialogHeader>
-          <DialogTitle>Add AI provider</DialogTitle>
+          <DialogTitle>{t('settings.providers.dialogTitle')}</DialogTitle>
           <DialogDescription>
-            The API key is stored in your OS keychain, never in your graph.
+            {t('settings.providers.desktopDescription')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -111,8 +120,9 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
           }}
         >
           <div className="flex flex-col gap-1">
-            <span className={FIELD_LABEL_CLASS}>Provider</span>
+            <span className={FIELD_LABEL_CLASS}>{t('settings.providers.provider')}</span>
             <Select
+              disabled={submitting}
               value={provider.id}
               onValueChange={(value) => {
                 const next = aiProvider(aiProviderIdSchema.parse(value))
@@ -122,7 +132,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
                 resetUnverified()
               }}
             >
-              <SelectTrigger aria-label="Provider" className="w-full">
+              <SelectTrigger aria-label={t('settings.providers.provider')} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -136,21 +146,25 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
           </div>
 
           <label htmlFor="ai-base-url" className="flex flex-col gap-1">
-            <span className={FIELD_LABEL_CLASS}>Base URL (optional)</span>
+            <span className={FIELD_LABEL_CLASS}>{t('settings.providers.baseUrl')}</span>
             <Input
               id="ai-base-url"
-              aria-label="Base URL (optional)"
+              aria-label={t('settings.providers.baseUrl')}
               type="text"
               inputMode="url"
               placeholder={provider.defaultBaseUrl}
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
+              disabled={submitting}
               {...register('baseUrl', {
                 validate: (value) => {
                   if (value.trim() === '') return true
                   const parsed = aiBaseUrlSchema.safeParse(value)
-                  return parsed.success || parsed.error.issues[0]?.message || 'Invalid Base URL.'
+                  return (
+                    parsed.success ||
+                    localizedAiBaseUrlIssue(t, parsed.error.issues[0]?.message)
+                  )
                 },
                 onChange: () => {
                   resetUnverified()
@@ -163,30 +177,32 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
               </span>
             ) : (
               <span className="text-xs text-text-muted">
-                Leave blank for the provider default. HTTP is limited to localhost.
+                {t('settings.providers.baseUrlHelp')}
               </span>
             )}
           </label>
 
           <div className="flex flex-col gap-1">
-            <span className={FIELD_LABEL_CLASS}>Default model</span>
+            <span className={FIELD_LABEL_CLASS}>{t('settings.providers.defaultModel')}</span>
             <ModelCombobox
               value={selectedModel}
               provider={provider.id}
               models={provider.models}
+              disabled={submitting}
               onChange={(modelId) => setValue('model', modelId)}
             />
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className={FIELD_LABEL_CLASS}>API key</span>
+            <span className={FIELD_LABEL_CLASS}>{t('settings.providers.apiKey')}</span>
             <Input
               type="password"
               placeholder={provider.keyPlaceholder}
               autoComplete="off"
               spellCheck={false}
+              disabled={submitting}
               {...register('apiKey', {
-                validate: (value) => value.trim().length > 0 || 'Enter an API key.',
+                validate: (value) => value.trim().length > 0 || t('settings.providers.enterKey'),
                 onChange: () => {
                   resetUnverified()
                 },
@@ -201,29 +217,39 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
 
           {hasValidCustomBaseUrl ? (
             <InlineAlert tone="warning">
-              Your API key and permitted AI content will be sent directly to this custom endpoint.
+              {t('settings.providers.customEndpointNotice')}
             </InlineAlert>
           ) : null}
 
           <label className="flex items-center gap-2">
-            <input type="checkbox" className="accent-accent" {...register('isDefault')} />
-            <span className="text-sm text-text">Use as the default provider</span>
+            <input
+              type="checkbox"
+              className="accent-accent"
+              disabled={submitting}
+              {...register('isDefault')}
+            />
+            <span className="text-sm text-text">{t('settings.providers.useDefault')}</span>
           </label>
 
           {submitError !== null ? <InlineAlert tone="error">{submitError}</InlineAlert> : null}
           {unverified ? (
             <InlineAlert tone="warning">
-              Couldn't reach {provider.label} to verify the key. Submit again to save it
-              unverified.
+              {t('settings.providers.verifyFailed', { provider: provider.label })}
             </InlineAlert>
           ) : null}
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Cancel
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={persisting}
+              onClick={onClose}
+            >
+              {t('common.cancel')}
             </Button>
-            <Button type="submit" size="sm" disabled={formState.isSubmitting}>
-              {unverified ? 'Save anyway' : 'Add provider'}
+            <Button type="submit" size="sm" disabled={submitting}>
+              {unverified ? t('settings.providers.saveAnyway') : t('settings.providers.addProvider')}
             </Button>
           </div>
         </form>

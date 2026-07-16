@@ -1,4 +1,5 @@
 import { Fragment, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { groupTaskContexts, type OpenTask, type TaskGroup } from '@reflect/core'
 import { TaskBreadcrumbs } from '@/components/tasks/task-breadcrumbs'
@@ -36,11 +37,20 @@ export function MobileTaskGroup({
   onEdit,
   onOpen,
 }: MobileTaskGroupProps): ReactElement {
+  const { t } = useTranslation()
   const showSource = group.kind !== 'note'
   const { notePath } = group
   const { icon, colorClass } = taskGroupHeaderStyle(group)
   const addTarget = addTargetForGroup(group, today)
   const contexts = groupTaskContexts(group.tasks)
+  const groupLabel =
+    group.kind === 'note'
+      ? group.label
+      : group.kind === 'current'
+        ? t('tasks.groupCurrent')
+        : group.kind === 'overdue'
+          ? t('tasks.groupOverdue')
+          : t('tasks.groupUpcoming')
 
   return (
     <section>
@@ -49,7 +59,7 @@ export function MobileTaskGroup({
           {icon}
           {/* The pin icon alone is invisible to screen readers (aria-hidden). */}
           {group.kind === 'note' && group.tasks[0]?.isPinned ? (
-            <span className="sr-only">Pinned:</span>
+            <span className="sr-only">{t('tasks.pinnedPrefix')}</span>
           ) : null}
           {group.kind === 'note' && notePath !== null ? (
             <button
@@ -60,17 +70,17 @@ export function MobileTaskGroup({
               }}
               className="truncate"
             >
-              {group.label}
+              {groupLabel}
             </button>
           ) : (
-            <span className="truncate">{group.label}</span>
+            <span className="truncate">{groupLabel}</span>
           )}
           <span className="text-xs font-normal text-text-muted">{group.tasks.length}</span>
         </h2>
         {addTarget !== null ? (
           <button
             type="button"
-            aria-label={`Add a task to ${group.kind === 'current' ? 'today' : group.label}`}
+            aria-label={t('tasks.addTo', { target: group.kind === 'current' ? t('tasks.today') : groupLabel })}
             onClick={() => onAdd(addTarget)}
             className="-my-1 ml-auto flex size-8 flex-none items-center justify-center text-text-muted"
           >

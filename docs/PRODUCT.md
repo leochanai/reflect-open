@@ -24,6 +24,11 @@ The active product surfaces are:
 - the Chrome capture extension and its native host;
 - the read/discovery `reflect` CLI.
 
+The shared macOS/iOS Tauri interface is available in Simplified Chinese and
+English. Simplified Chinese is the product default; users can switch the app
+language in Settings, and that device-level preference persists. Chrome
+capture and CLI localization are separate follow-up scopes.
+
 Windows, Android, and a browser-hosted web app are not active product targets.
 
 ## Experience and design direction
@@ -65,6 +70,10 @@ in [DESIGN.md](./DESIGN.md).
   surface. A dedicated JSON/HTML/ZIP export suite is not in the active scope.
 - **Platform-native input.** Core macOS workflows are keyboard reachable;
   mobile translates the same goals into touch-first flows.
+- **Localized interface, durable writing.** App chrome, native menus, dates,
+  status, recovery, and accessibility labels follow the selected app language.
+  Changing it never rewrites existing user Markdown. App-created seed content
+  uses the active language only when that content is first created.
 - **Minimal UI.** New surfaces must earn space by serving capture, editing,
   retrieval, connection, or recovery.
 

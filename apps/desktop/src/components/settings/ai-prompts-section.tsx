@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import type { AiPrompt } from '@reflect/core'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { SettingsSection } from './section'
  * prompts live in the settings document, global across graphs.
  */
 export function AiPromptsSection(): ReactElement {
+  const { t } = useTranslation()
   const { prompts, addPrompt, updatePrompt, removePrompt } = useAiPrompts()
   // null = closed; 'new' = adding; an AiPrompt = editing that prompt.
   const [editing, setEditing] = useState<AiPrompt | 'new' | null>(null)
@@ -29,8 +31,7 @@ export function AiPromptsSection(): ReactElement {
     <SettingsSection id="ai-prompts">
       {prompts.length === 0 ? (
         <p className="px-4 py-3.5 text-xs text-text-muted">
-          No saved prompts. Select text in a note and press ⌘⇧J to run the built-in prompts;
-          prompts you save here appear after them.
+          {t('settings.prompts.empty')}
         </p>
       ) : (
         prompts.map((prompt) => (
@@ -46,7 +47,7 @@ export function AiPromptsSection(): ReactElement {
           className="text-accent hover:bg-surface-hover"
         >
           <Plus aria-hidden strokeWidth={1.75} />
-          Add prompt
+          {t('settings.prompts.add')}
         </Button>
       </div>
       {editing !== null ? (

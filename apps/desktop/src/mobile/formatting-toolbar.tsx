@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowDown,
   ArrowUp,
@@ -34,6 +35,7 @@ import { hapticImpactLight } from '@/mobile/haptics'
  * visible even when the formatting buttons overflow on narrow screens.
  */
 export function MobileFormattingToolbar(): ReactElement | null {
+  const { t } = useTranslation()
   const toolbar = useFormattingToolbar()
   if (toolbar === null) {
     return null
@@ -42,55 +44,55 @@ export function MobileFormattingToolbar(): ReactElement | null {
   return (
     <div
       role="toolbar"
-      aria-label="Formatting"
+      aria-label={t('mobile.formatting')}
       className="flex shrink-0 items-center border-t border-border"
     >
       <div className="flex min-w-0 flex-1 items-center overflow-x-auto px-1">
         <ToolbarButton
-          label="Slash command"
+          label={t('mobile.slashCommand')}
           icon={<Slash className="size-5" />}
           onPress={() => commands.insertTrigger('/')}
         />
         <ToolbarButton
-          label="Bullet list"
+          label={t('mobile.bulletList')}
           icon={<List className="size-5" />}
           onPress={commands.toggleBulletList}
         />
         <ToolbarButton
-          label="Cycle checklist and task"
+          label={t('mobile.cycleTask')}
           icon={<ListTodo className="size-5" />}
           onPress={commands.cycleCheckableList}
         />
         <ToolbarButton
-          label="Link note"
+          label={t('mobile.linkNote')}
           icon={<Brackets className="size-5" />}
           onPress={() => commands.insertTrigger('[[')}
         />
         <ToolbarButton
-          label="Tag"
+          label={t('mobile.tag')}
           icon={<Hash className="size-5" />}
           onPress={() => commands.insertTrigger('#')}
         />
         <ToolbarButton
-          label="Outdent"
+          label={t('mobile.outdent')}
           icon={<IndentDecrease className="size-5" />}
           disabled={!capabilities.canDedent}
           onPress={commands.dedent}
         />
         <ToolbarButton
-          label="Indent"
+          label={t('mobile.indent')}
           icon={<IndentIncrease className="size-5" />}
           disabled={!capabilities.canIndent}
           onPress={commands.indent}
         />
         <ToolbarButton
-          label="Move up"
+          label={t('mobile.moveUp')}
           icon={<ArrowUp className="size-5" />}
           disabled={!capabilities.canMoveUp}
           onPress={commands.moveUp}
         />
         <ToolbarButton
-          label="Move down"
+          label={t('mobile.moveDown')}
           icon={<ArrowDown className="size-5" />}
           disabled={!capabilities.canMoveDown}
           onPress={commands.moveDown}
@@ -98,7 +100,7 @@ export function MobileFormattingToolbar(): ReactElement | null {
       </div>
       <div className="shrink-0 border-l border-border px-1">
         <ToolbarButton
-          label="Hide keyboard"
+          label={t('mobile.hideKeyboard')}
           icon={<ChevronDown className="size-5" />}
           onPress={commands.dismissKeyboard}
         />

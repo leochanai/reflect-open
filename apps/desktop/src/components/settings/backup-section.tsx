@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useQuery } from '@tanstack/react-query'
 import { getConflictedNotes, getDuplicateNoteIds, hasBridge } from '@reflect/core'
@@ -23,22 +24,23 @@ import { suggestRepoName } from '@/lib/github-repos'
 import { INDEX_QUERY_SCOPE } from '@/lib/query-client'
 import { useGraph } from '@/providers/graph-provider'
 import { useSync, type BackupState } from '@/providers/sync-provider'
+import { appI18n } from '@/i18n/i18n'
 
 /** A short, plain-language line for each backup state — never Git jargon. */
 function statusLine(backup: Extract<BackupState, { phase: 'connected' }>): string {
   switch (backup.status.state) {
     case 'idle':
-      return 'Backed up'
+      return appI18n.t('settings.backup.backedUp')
     case 'syncing':
-      return 'Backing up…'
+      return appI18n.t('settings.backup.backingUp')
     case 'offline':
       return backup.status.message
     case 'error':
       // "Reconnect GitHub" only helps when GitHub is the remote; a generic
       // remote's auth message already names the fix (ssh-add, known_hosts…).
       return backup.status.errorKind === 'auth' && backup.repo !== null
-        ? 'Backup failed — reconnect GitHub'
-        : `Backup failed: ${backup.status.message}`
+        ? appI18n.t('settings.backup.reconnectFailed')
+        : appI18n.t('settings.backup.failed', { message: backup.status.message })
   }
 }
 
@@ -53,6 +55,7 @@ function githubRepoBrowserUrl(repo: NonNullable<Extract<BackupState, { phase: 'c
  * note also shows its own banner when opened.
  */
 export function BackupSettingsField(): ReactElement {
+  const { t } = useTranslation()
   const { backup, disconnectGraph, signOut, backUpNow } = useSync()
   const { graph } = useGraph()
   const [connectOpen, setConnectOpen] = useState(false)
@@ -102,7 +105,7 @@ export function BackupSettingsField(): ReactElement {
       })
       .catch(() => {
         if (openRepoAttempt.current === attempt) {
-          action.setError(`Couldn’t open the browser — visit ${url} yourself.`)
+          action.setError(t('settings.backup.browserFailed', { url }))
         }
       })
   }
@@ -124,22 +127,22 @@ export function BackupSettingsField(): ReactElement {
   return (
     <>
       <SettingsField
-        legend={genericRemote ? 'Backup' : 'GitHub backup'}
+        legend={genericRemote ? t('settings.backup.title') : t('settings.backup.githubTitle')}
         description={
           genericRemote
-            ? 'This graph backs up to its own git remote. Edits back up automatically a few moments after you stop typing.'
-            : 'Back up this graph to a GitHub repository. Edits back up automatically a few moments after you stop typing.'
+            ? t('settings.backup.genericDescription')
+            : t('settings.backup.githubDescription')
         }
       >
         <div className="mt-3 flex flex-col gap-2">
           {backup.phase === 'loading' ? (
-            <p className="text-xs text-text-muted">Checking backup status…</p>
+            <p className="text-xs text-text-muted">{t('settings.backup.checking')}</p>
           ) : null}
 
           {backup.phase === 'disconnected' ? (
             <div>
               <Button size="sm" onClick={() => setConnectOpen(true)}>
-                Connect GitHub…
+                {t('settings.backup.connect')}
               </Button>
             </div>
           ) : null}
@@ -153,10 +156,7 @@ export function BackupSettingsField(): ReactElement {
               {conflictCount > 0 ? (
                 <div className="text-xs text-amber-700 dark:text-amber-300">
                   <p>
-                    {conflictCount === 1
-                      ? '1 note needs review'
-                      : `${conflictCount} notes need review`}{' '}
-                    — open {conflictCount === 1 ? 'it' : 'one'} to keep the version you want:
+                    {t('settings.backup.review', { count: conflictCount })}
                   </p>
                   <ConflictedNoteLinks notes={conflictedNotes} />
                 </div>
@@ -169,29 +169,29 @@ export function BackupSettingsField(): ReactElement {
                   disabled={backup.status.state === 'syncing' || action.pending}
                   onClick={() => void action.run(backUpNow)}
                 >
-                  Back up now
+                  {t('settings.backup.now')}
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  title="This graph stops backing up; its history and your GitHub sign-in stay"
+                  title={t('settings.backup.stopDescription')}
                   onClick={() => void action.run(disconnectGraph)}
                 >
-                  Stop backing up
+                  {t('settings.backup.stop')}
                 </Button>
                 {backup.repo !== null ? (
                   <Button variant="ghost" size="sm" onClick={openGithubRepo}>
                     <ExternalLink aria-hidden />
-                    Open GitHub repo
+                    {t('settings.backup.openRepo')}
                   </Button>
                 ) : null}
               </div>
               {backup.repo !== null ? (
                 <div className="mt-2 flex flex-col gap-2 border-t border-border/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs font-medium text-text">GitHub account</p>
+                    <p className="text-xs font-medium text-text">{t('settings.backup.account')}</p>
                     <p className="text-xs text-text-muted">
-                      Sign out on this machine; connected graphs stop backing up.
+                      {t('settings.backup.signOutDescription')}
                     </p>
                   </div>
                   <Dialog open={signOutOpen} onOpenChange={setSignOutDialogOpen}>
@@ -199,18 +199,17 @@ export function BackupSettingsField(): ReactElement {
                       <Button
                         variant="destructive"
                         size="sm"
-                        title="Removes the GitHub token from this machine"
+                        title={t('settings.backup.tokenDescription')}
                         disabled={signOutAction.pending}
                       >
-                        Sign out of GitHub…
+                        {t('settings.backup.signOutAction')}
                       </Button>
                     </DialogTrigger>
                     <DialogContent showCloseButton={!signOutAction.pending}>
                       <DialogHeader>
-                        <DialogTitle>Sign out of GitHub?</DialogTitle>
+                        <DialogTitle>{t('settings.backup.signOutTitle')}</DialogTitle>
                         <DialogDescription>
-                          This removes the GitHub token from this machine. Every
-                          GitHub-backed graph will stop backing up until you sign in again.
+                          {t('settings.backup.signOutConfirm')}
                         </DialogDescription>
                       </DialogHeader>
                       {signOutAction.error !== null ? (
@@ -221,7 +220,7 @@ export function BackupSettingsField(): ReactElement {
                       <DialogFooter>
                         <DialogClose asChild>
                           <Button variant="outline" disabled={signOutAction.pending}>
-                            Cancel
+                            {t('common.cancel')}
                           </Button>
                         </DialogClose>
                         <Button
@@ -229,7 +228,7 @@ export function BackupSettingsField(): ReactElement {
                           disabled={signOutAction.pending}
                           onClick={() => void confirmSignOut()}
                         >
-                          Sign out
+                          {t('settings.backup.signOut')}
                         </Button>
                       </DialogFooter>
                     </DialogContent>

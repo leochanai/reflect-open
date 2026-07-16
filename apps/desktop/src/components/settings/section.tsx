@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { settingsSectionDomId, settingsSectionTitle, type SettingsSectionId } from './sections'
 
 interface SettingsSectionProps {
@@ -17,6 +18,7 @@ interface SettingsSectionProps {
  * registered in the sections registry so the navigator can list and target it.
  */
 export function SettingsSection({ id, children }: SettingsSectionProps): ReactElement {
+  useTranslation()
   const title = settingsSectionTitle(id)
   return (
     <section id={settingsSectionDomId(id)} aria-label={title} className="mt-8 first:mt-0">

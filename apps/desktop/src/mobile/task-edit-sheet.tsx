@@ -6,6 +6,7 @@ import {
   useState,
   type ReactElement,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   CalendarDays,
@@ -78,6 +79,7 @@ export function MobileTaskEditSheet({
   onOpenNote,
   autoFocusEditor = false,
 }: MobileTaskEditSheetProps): ReactElement {
+  const { t } = useTranslation()
   const { graph } = useGraph()
   const { settings } = useSettings()
   const generation = graph?.generation ?? null
@@ -217,7 +219,7 @@ export function MobileTaskEditSheet({
   return (
     <Drawer open={open} onOpenChange={handleOpenChange}>
       <DrawerContent
-        aria-label="Edit task"
+        aria-label={t('tasks.editTask')}
         // On the "+"-add path the editor takes focus instead of the sheet
         // container, so typing can start immediately.
         onOpenAutoFocus={(event) => {
@@ -227,7 +229,7 @@ export function MobileTaskEditSheet({
           }
         }}
       >
-        <DrawerTitle className="sr-only">Edit task</DrawerTitle>
+        <DrawerTitle className="sr-only">{t('tasks.editTask')}</DrawerTitle>
         {/* vaul must not turn a drag inside the editor (text selection) into a
             sheet drag. */}
         <div
@@ -253,25 +255,25 @@ export function MobileTaskEditSheet({
             <TaskSheetKeymap onDone={finishEdit} />
           </NoteEditor>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Schedule">
+        <div className="flex flex-wrap items-center gap-1.5" aria-label={t('tasks.schedule')}>
           <ScheduleChip
-            label="Today"
+            label={t('tasks.today')}
             active={dueDate === today}
             onClick={() => schedule(today)}
           />
           <ScheduleChip
-            label="Tomorrow"
+            label={t('tasks.tomorrow')}
             active={dueDate === addDaysIso(today, 1)}
             onClick={() => schedule(addDaysIso(today, 1))}
           />
           <ScheduleChip
-            label="Next week"
+            label={t('tasks.nextWeek')}
             active={dueDate === addDaysIso(today, 7)}
             onClick={() => schedule(addDaysIso(today, 7))}
           />
           <ScheduleChip
             label={
-              dueDate !== null ? formatDayLabel(dueDate, settings.dateFormat) : 'Pick date'
+              dueDate !== null ? formatDayLabel(dueDate, settings.dateFormat) : t('tasks.pickDate')
             }
             icon={<CalendarDays aria-hidden className="size-3.5" />}
             active={showCalendar}
@@ -279,7 +281,7 @@ export function MobileTaskEditSheet({
           />
           {dueDate !== null ? (
             <ScheduleChip
-              label="Clear"
+              label={t('tasks.clear')}
               icon={<X aria-hidden className="size-3.5" />}
               active={false}
               onClick={() => schedule(null)}
@@ -297,7 +299,7 @@ export function MobileTaskEditSheet({
             onClick={complete}
           >
             {task.checked ? <Undo2 /> : <CircleCheck />}
-            {task.checked ? 'Reopen' : 'Complete'}
+            {task.checked ? t('tasks.reopenShort') : t('tasks.completeShort')}
           </Button>
           <Button
             variant="ghost"
@@ -306,7 +308,7 @@ export function MobileTaskEditSheet({
             onClick={convertToBullet}
           >
             <List />
-            Convert to bullet
+            {t('tasks.convert')}
           </Button>
           <Button
             variant="ghost"
@@ -315,7 +317,7 @@ export function MobileTaskEditSheet({
             onClick={openNote}
           >
             <ArrowRight />
-            Open note
+            {t('tasks.openNote')}
           </Button>
           <Button
             variant="ghost"
@@ -324,7 +326,7 @@ export function MobileTaskEditSheet({
             onClick={remove}
           >
             <Trash2 />
-            Delete
+            {t('common.delete')}
           </Button>
         </div>
       </DrawerContent>

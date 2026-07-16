@@ -9,7 +9,7 @@ import { setMenuCommandDispatch } from '@/lib/native-menu/dispatch'
 import { isNativeMenuInstalled } from '@/lib/native-menu/menu'
 import { isMacosDesktop } from '@/lib/platform'
 import { retryFailedEmbeddings } from '@/lib/semantic'
-import type { CommandContext } from '@/lib/commands/types'
+import { commandTitle, type CommandContext } from '@/lib/commands/types'
 import { useAudioMemo } from '@/providers/audio-memo-provider'
 import { useChatSession } from '@/providers/chat-provider'
 import { useFocusedDailyDate } from '@/providers/focused-daily-provider'
@@ -36,7 +36,7 @@ const BOUND_COMMANDS = APP_COMMANDS.flatMap((command) =>
 /** Registered once at module scope; values are display descriptions. */
 export const APP_BINDINGS = registerKeymap(
   'app',
-  Object.fromEntries(BOUND_COMMANDS.map(({ binding, command }) => [binding, command.title])),
+  Object.fromEntries(BOUND_COMMANDS.map(({ binding, command }) => [binding, commandTitle(command)])),
 )
 
 const BINDING_TO_ID = new Map(BOUND_COMMANDS.map(({ binding, command }) => [binding, command.id]))

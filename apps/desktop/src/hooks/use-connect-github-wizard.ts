@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import {
   githubAppInstallUrl,
@@ -100,6 +101,7 @@ export function useConnectGithubWizard({
   onClose,
   pollIntervalMs = 3000,
 }: ConnectGithubWizardOptions): ConnectGithubWizard {
+  const { t } = useTranslation()
   const { connectNewRepo, connectExistingRepo } = useSync()
   const action = useAsyncAction()
   const [step, setStep] = useState<ConnectWizardStep>('repo')
@@ -163,8 +165,8 @@ export function useConnectGithubWizard({
       if (ref === null) {
         action.setError(
           mode === 'existing'
-            ? 'Enter the repository as owner/name or a GitHub URL.'
-            : 'Name the repository.',
+            ? t('settings.github.repoInputError')
+            : t('settings.github.repoNameError'),
         )
         setStep('repo')
         return
@@ -189,7 +191,7 @@ export function useConnectGithubWizard({
           setShowGrantAccess(true)
         } else {
           action.setError(
-            'Repository not found. Check the name and your token’s repository access.',
+            t('settings.github.repoNotFound'),
           )
         }
         return
@@ -208,11 +210,11 @@ export function useConnectGithubWizard({
   function continueFromRepo(): void {
     action.setError(null)
     if (mode === 'create' && repoName.trim().length === 0) {
-      action.setError('Name the repository.')
+      action.setError(t('settings.github.repoNameError'))
       return
     }
     if (mode === 'existing' && parseRepoInput(existingRepo) === null) {
-      action.setError('Enter the repository as owner/name or a GitHub URL.')
+      action.setError(t('settings.github.repoInputError'))
       return
     }
     setStep('auth')
@@ -245,7 +247,7 @@ export function useConnectGithubWizard({
   /** Open in the browser; an opener failure surfaces the URL to visit by hand. */
   function openExternal(url: string): void {
     void openUrl(url).catch(() => {
-      action.setError(`Couldn’t open the browser — visit ${url} yourself.`)
+      action.setError(t('settings.github.browserFailed', { url }))
     })
   }
 

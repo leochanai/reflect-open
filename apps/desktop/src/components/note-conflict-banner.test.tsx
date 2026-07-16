@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { applyAppLanguage } from '@/i18n/i18n'
 import { NoteConflictBanner } from './note-conflict-banner'
 
 function renderBanner() {
@@ -20,6 +21,18 @@ describe('NoteConflictBanner', () => {
     )
     expect(view.getByRole('button', { name: 'Keep mine' })).toBeDefined()
     expect(view.getByRole('button', { name: 'Load theirs' })).toBeDefined()
+    view.unmount()
+  })
+
+  it('renders the recovery choice in Chinese', () => {
+    applyAppLanguage('zh-CN')
+    const { view } = renderBanner()
+
+    expect(view.getByRole('alert').textContent).toContain(
+      '此笔记在你有未保存编辑时已在磁盘上发生更改。',
+    )
+    expect(view.getByRole('button', { name: '保留我的版本' })).toBeDefined()
+    expect(view.getByRole('button', { name: '载入磁盘版本' })).toBeDefined()
     view.unmount()
   })
 
