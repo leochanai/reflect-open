@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import type { ApiKeyValidation } from '@reflect/core'
+import type { ProviderConnectionValidation } from '@reflect/core'
 
 /**
  * The mobile add-provider sheet over the shared submit flow: a verified key
@@ -10,21 +10,23 @@ import type { ApiKeyValidation } from '@reflect/core'
  * same contract the desktop dialog proves through the settings-section tests.
  */
 
-const validateApiKey = vi.hoisted(() =>
+const validateProviderConnection = vi.hoisted(() =>
   vi.fn<
     (
       provider: string,
+      model: string,
       key: string,
       fetchFn?: typeof fetch,
       baseUrl?: string,
-    ) => Promise<ApiKeyValidation>
+    ) => Promise<ProviderConnectionValidation>
   >(),
 )
 vi.mock('@reflect/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@reflect/core')>()),
-  validateApiKey,
+  validateProviderConnection,
 }))
-vi.mock('@/lib/provider-fetch', () => ({ providerFetch: vi.fn() }))
+const providerFetch = vi.hoisted(() => vi.fn<typeof fetch>())
+vi.mock('@/lib/provider-fetch', () => ({ providerFetch }))
 
 // vaul needs browser APIs jsdom doesn't provide; passthrough so the sheet
 // content renders inline.
@@ -37,6 +39,11 @@ vi.mock('@/components/ui/drawer', () => ({
 // jsdom doesn't implement this; Radix Select scrolls the selected option into
 // view when the listbox opens.
 Element.prototype.scrollIntoView ??= () => {}
+globalThis.ResizeObserver ??= class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 const { AddAiProviderDrawer } = await import('./add-ai-provider-drawer')
 
@@ -46,7 +53,12 @@ const onAdd = vi.fn<(draft: unknown) => Promise<void>>()
 const onOpenChange = vi.fn<(open: boolean) => void>()
 
 beforeEach(() => {
-  validateApiKey.mockReset()
+  validateProviderConnection.mockReset()
+  providerFetch.mockReset().mockResolvedValue(
+    new Response(JSON.stringify({ data: [{ id: 'private-mobile', name: 'Private mobile' }] }), {
+      status: 200,
+    }),
+  )
   onAdd.mockReset().mockResolvedValue(undefined)
   onOpenChange.mockReset()
 })
@@ -62,7 +74,7 @@ async function typeKeyAndSubmit(key: string, submitLabel = 'Add provider') {
 
 describe('AddAiProviderDrawer', () => {
   it('verifies the key, hands the draft to onAdd, and closes', async () => {
-    validateApiKey.mockResolvedValue('valid')
+    validateProviderConnection.mockResolvedValue({ connection: 'valid', model: 'available' })
     renderSheet()
 
     // Keyboard-driven (the pointer path needs capture APIs jsdom lacks);
@@ -80,7 +92,10 @@ describe('AddAiProviderDrawer', () => {
   })
 
   it('shows a rejected key inline and stores nothing', async () => {
-    validateApiKey.mockResolvedValue('invalid')
+    validateProviderConnection.mockResolvedValue({
+      connection: 'invalid',
+      model: 'unverified',
+    })
     renderSheet()
 
     await typeKeyAndSubmit('sk-bad')
@@ -90,8 +105,58 @@ describe('AddAiProviderDrawer', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
+  it('accepts a custom model id from the touch settings flow', async () => {
+    validateProviderConnection.mockResolvedValue({ connection: 'valid', model: 'available' })
+    renderSheet()
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Default model' }))
+    const modelInput = screen.getByPlaceholderText('Search or type a model name…')
+    fireEvent.change(modelInput, { target: { value: 'mobile-private:latest' } })
+    await waitFor(() => expect(screen.getByText(/Press Enter to use/)).toBeTruthy())
+    fireEvent.keyDown(modelInput, { key: 'Enter' })
+    await typeKeyAndSubmit('sk-mobile')
+
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ model: 'mobile-private:latest', apiKey: 'sk-mobile' }),
+      ),
+    )
+  })
+
+  it('refreshes live models without persisting the fetched catalog', async () => {
+    renderSheet()
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'sk-models' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh models' }))
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Loaded 1'))
+    expect(providerFetch).toHaveBeenCalledWith(
+      'https://api.openai.com/v1/models',
+      expect.objectContaining({ headers: { Authorization: 'Bearer sk-models' } }),
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: 'Default model' }))
+    expect(await screen.findByRole('option', { name: /Private mobile/ })).toBeTruthy()
+    expect(onAdd).not.toHaveBeenCalled()
+  })
+
+  it('clears an old save-anyway warning when models are refreshed', async () => {
+    validateProviderConnection.mockResolvedValue({
+      connection: 'valid',
+      model: 'unavailable',
+    })
+    renderSheet()
+    await typeKeyAndSubmit('sk-models')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save anyway' })).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh models' }))
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Loaded 1'))
+    expect(screen.getByRole('button', { name: 'Add provider' })).toBeTruthy()
+    expect(screen.queryByText(/isn’t in the provider’s current model list/)).toBeNull()
+  })
+
   it('normalizes a custom Base URL before validation and persistence', async () => {
-    validateApiKey.mockResolvedValue('valid')
+    validateProviderConnection.mockResolvedValue({ connection: 'valid', model: 'available' })
     renderSheet()
 
     fireEvent.change(screen.getByLabelText('Base URL (optional)'), {
@@ -104,8 +169,9 @@ describe('AddAiProviderDrawer', () => {
         expect.objectContaining({ baseUrl: 'https://gateway.example:8443/v1' }),
       ),
     )
-    expect(validateApiKey).toHaveBeenCalledWith(
+    expect(validateProviderConnection).toHaveBeenCalledWith(
       'openai',
+      'gpt-5.6-sol',
       'sk-custom',
       expect.any(Function),
       'https://gateway.example:8443/v1',
@@ -113,7 +179,7 @@ describe('AddAiProviderDrawer', () => {
   })
 
   it('rejects a remote cleartext Base URL before validation', async () => {
-    validateApiKey.mockResolvedValue('valid')
+    validateProviderConnection.mockResolvedValue({ connection: 'valid', model: 'available' })
     renderSheet()
 
     fireEvent.change(screen.getByLabelText('Base URL (optional)'), {
@@ -126,12 +192,15 @@ describe('AddAiProviderDrawer', () => {
     expect(
       (screen.getByRole('button', { name: 'Add provider' }) as HTMLButtonElement).disabled,
     ).toBe(true)
-    expect(validateApiKey).not.toHaveBeenCalled()
+    expect(validateProviderConnection).not.toHaveBeenCalled()
     expect(onAdd).not.toHaveBeenCalled()
   })
 
   it('downgrades to save-anyway when the provider is unreachable', async () => {
-    validateApiKey.mockResolvedValue('unreachable')
+    validateProviderConnection.mockResolvedValue({
+      connection: 'unreachable',
+      model: 'unverified',
+    })
     renderSheet()
 
     await typeKeyAndSubmit('sk-offline')
@@ -143,6 +212,6 @@ describe('AddAiProviderDrawer', () => {
       expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ apiKey: 'sk-offline' })),
     )
     // The unverified key was saved once, without a second validation probe.
-    expect(validateApiKey).toHaveBeenCalledTimes(1)
+    expect(validateProviderConnection).toHaveBeenCalledTimes(1)
   })
 })

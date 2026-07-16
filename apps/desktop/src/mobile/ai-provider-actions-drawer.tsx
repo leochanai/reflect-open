@@ -4,7 +4,7 @@ import {
   aiProvider,
   errorMessage,
   type AiProviderConfig,
-  type ApiKeyValidation,
+  type ProviderConnectionValidation,
 } from '@reflect/core'
 import {
   AiProviderConnectionStatus,
@@ -24,7 +24,7 @@ interface AiProviderActionsDrawerProps {
   /** Delete the key from the keychain, then drop the settings entry. */
   onRemove: (id: string) => Promise<void>
   /** Probe the saved key and configured endpoint without changing either. */
-  onTestConnection: (provider: AiProviderConfig) => Promise<ApiKeyValidation>
+  onTestConnection: (provider: AiProviderConfig) => Promise<ProviderConnectionValidation>
 }
 
 interface ProviderConnectionTest {
@@ -75,7 +75,10 @@ export function AiProviderActionsDrawer({
       }
     } catch {
       if (connectionTestAttempt.current === attempt) {
-        setConnectionTest({ providerId: entry.id, state: 'unreachable' })
+        setConnectionTest({
+          providerId: entry.id,
+          state: { connection: 'unreachable', model: 'unverified' },
+        })
       }
     }
   }

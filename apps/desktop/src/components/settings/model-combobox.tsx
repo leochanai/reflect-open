@@ -1,35 +1,16 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCommandState } from 'cmdk'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import { aiModelLabel, type AiModelOption, type AiProviderId } from '@reflect/core'
 import { Button } from '@/components/ui/button'
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-
-interface FilterCountSyncProps {
-  countRef: React.MutableRefObject<number>
-}
-
-/**
- * Tracks the cmdk filtered item count in a ref so the parent's keydown handler
- * (which fires long after render) always sees the latest value. Must be
- * rendered inside a {@link Command}.
- */
-function FilterCountSync({ countRef }: FilterCountSyncProps): null {
-  const count = useCommandState((state) => state.filtered.count)
-  useEffect(() => {
-    countRef.current = count
-  })
-  return null
-}
 
 interface ModelComboboxProps {
   /** Currently selected model id (may be a custom string not in the catalog). */
@@ -59,7 +40,10 @@ export function ModelCombobox({
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [inputValue, setInputValue] = useState('')
-  const filteredCountRef = useRef(models.length)
+  const selectedLabel = models.find((model) => model.id === value)?.label
+  const customModelId = inputValue.trim()
+  const showCustomModel =
+    customModelId !== '' && !models.some((model) => model.id === customModelId)
 
   const clearInput = () => setInputValue('')
   // Clear stale search text whenever the provider changes (popover close is
@@ -82,13 +66,6 @@ export function ModelCombobox({
     clearInput()
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && filteredCountRef.current === 0 && inputValue.trim()) {
-      event.preventDefault()
-      commit(inputValue.trim())
-    }
-  }
-
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
@@ -101,7 +78,7 @@ export function ModelCombobox({
           disabled={disabled}
           className="w-full justify-between font-normal"
         >
-          <span className="truncate">{aiModelLabel(provider, value)}</span>
+          <span className="truncate">{selectedLabel ?? aiModelLabel(provider, value)}</span>
           <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -111,17 +88,19 @@ export function ModelCombobox({
         align="start"
       >
         <Command>
-          <FilterCountSync countRef={filteredCountRef} />
           <CommandInput
             placeholder={t('settings.providers.modelSearch')}
             value={inputValue}
             onValueChange={setInputValue}
-            onKeyDown={handleKeyDown}
           />
           <CommandList>
-            <CommandEmpty>
-              {t('settings.providers.useCustomModel', { model: inputValue })}
-            </CommandEmpty>
+            {showCustomModel ? (
+              <CommandGroup>
+                <CommandItem value={customModelId} onSelect={() => commit(customModelId)}>
+                  {t('settings.providers.useCustomModel', { model: customModelId })}
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
             <CommandGroup>
               {models.map((model) => (
                 <CommandItem

@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useForm, useWatch } from 'react-hook-form'
+import { RefreshCw } from 'lucide-react'
 import {
   AI_PROVIDERS,
   aiBaseUrlSchema,
@@ -25,8 +26,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { InlineAlert } from '@/components/inline-alert'
+import { ProviderModelRefreshStatus } from '@/components/provider-model-refresh-status'
 import { useAddAiProviderSubmit } from '@/hooks/use-add-ai-provider-submit'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
+import { useProviderModels } from '@/hooks/use-provider-models'
 import { localizedAiBaseUrlIssue } from '@/lib/ai-base-url-validation'
 import { ModelCombobox } from './model-combobox'
 
@@ -65,10 +68,14 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
       isDefault: false,
     },
   })
-  const { submitError, unverified, resetUnverified, persisting, submit } = useAddAiProviderSubmit({
-    onAdd,
-    onDone: onClose,
-  })
+  const {
+    submitError,
+    unverified,
+    saveAnywayReason,
+    resetUnverified,
+    persisting,
+    submit,
+  } = useAddAiProviderSubmit({ onAdd, onDone: onClose })
 
   // The dialog is conditionally mounted by its parent (not kept alive with
   // open=false), so Radix's Presence/onCloseAutoFocus path is bypassed when
@@ -87,10 +94,21 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
   const providerId = useWatch({ control, name: 'provider' })
   const selectedModel = useWatch({ control, name: 'model' })
   const baseUrl = useWatch({ control, name: 'baseUrl' })
+  const apiKey = useWatch({ control, name: 'apiKey' })
   const provider = aiProvider(providerId)
+  const {
+    models,
+    discoveredCount,
+    state: modelRefreshState,
+    refresh: refreshModels,
+    reset: resetModels,
+  } = useProviderModels(providerId)
   const submitting = formState.isSubmitting
+  const parsedBaseUrl = baseUrl.trim() === '' ? null : aiBaseUrlSchema.safeParse(baseUrl)
   const hasValidCustomBaseUrl =
-    baseUrl.trim() !== '' && aiBaseUrlSchema.safeParse(baseUrl).success
+    parsedBaseUrl?.success === true && parsedBaseUrl.data !== provider.defaultBaseUrl
+  const canRefreshModels =
+    apiKey.trim() !== '' && (parsedBaseUrl === null || parsedBaseUrl.success)
 
   const submitForm = handleSubmit(async (values) => {
     await submit(values)
@@ -130,6 +148,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
                 setValue('model', next.models[0].id)
                 setValue('baseUrl', '')
                 resetUnverified()
+                resetModels()
               }}
             >
               <SelectTrigger aria-label={t('settings.providers.provider')} className="w-full">
@@ -168,6 +187,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
                 },
                 onChange: () => {
                   resetUnverified()
+                  resetModels()
                 },
               })}
             />
@@ -183,13 +203,44 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
           </label>
 
           <div className="flex flex-col gap-1">
-            <span className={FIELD_LABEL_CLASS}>{t('settings.providers.defaultModel')}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className={FIELD_LABEL_CLASS}>{t('settings.providers.defaultModel')}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={!canRefreshModels || submitting || modelRefreshState === 'loading'}
+                onClick={() => {
+                  resetUnverified()
+                  void refreshModels({
+                    provider: provider.id,
+                    apiKey,
+                    ...(parsedBaseUrl?.success === true ? { baseUrl: parsedBaseUrl.data } : {}),
+                  })
+                }}
+              >
+                <RefreshCw
+                  aria-hidden
+                  className={modelRefreshState === 'loading' ? 'animate-spin' : undefined}
+                />
+                {modelRefreshState === 'loading'
+                  ? t('settings.providers.refreshingModels')
+                  : t('settings.providers.refreshModels')}
+              </Button>
+            </div>
             <ModelCombobox
               value={selectedModel}
               provider={provider.id}
-              models={provider.models}
+              models={models}
               disabled={submitting}
-              onChange={(modelId) => setValue('model', modelId)}
+              onChange={(modelId) => {
+                setValue('model', modelId)
+                resetUnverified()
+              }}
+            />
+            <ProviderModelRefreshStatus
+              state={modelRefreshState}
+              count={discoveredCount}
             />
           </div>
 
@@ -205,6 +256,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
                 validate: (value) => value.trim().length > 0 || t('settings.providers.enterKey'),
                 onChange: () => {
                   resetUnverified()
+                  resetModels()
                 },
               })}
             />
@@ -232,9 +284,19 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
           </label>
 
           {submitError !== null ? <InlineAlert tone="error">{submitError}</InlineAlert> : null}
-          {unverified ? (
+          {saveAnywayReason === 'connection-unreachable' ? (
             <InlineAlert tone="warning">
               {t('settings.providers.verifyFailed', { provider: provider.label })}
+            </InlineAlert>
+          ) : null}
+          {saveAnywayReason === 'model-unavailable' ? (
+            <InlineAlert tone="warning">
+              {t('settings.providers.modelUnavailable', { model: selectedModel })}
+            </InlineAlert>
+          ) : null}
+          {saveAnywayReason === 'model-unverified' ? (
+            <InlineAlert tone="warning">
+              {t('settings.providers.modelUnverified')}
             </InlineAlert>
           ) : null}
 

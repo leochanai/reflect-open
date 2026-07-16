@@ -113,6 +113,30 @@ function openDialog(): ReturnType<typeof within> {
   return within(screen.getByRole('dialog', { name: 'Add AI provider' }))
 }
 
+const AVAILABLE_MODEL_IDS = [
+  'gpt-5.6-sol',
+  'gpt-5.5',
+  'claude-opus-4-8',
+  'claude-sonnet-5',
+  'deepseek-v4-pro',
+  'gpt-oss:120b',
+  'private-model:latest',
+]
+
+function successfulProviderResponse(input: RequestInfo | URL): Response {
+  const url = String(input)
+  const body = url.endsWith('/api/tags')
+    ? { models: AVAILABLE_MODEL_IDS.map((model) => ({ model, name: model })) }
+    : url.includes('generativelanguage.googleapis.com')
+      ? { models: AVAILABLE_MODEL_IDS.map((model) => ({ name: `models/${model}` })) }
+      : url.endsWith('/models')
+        ? { data: AVAILABLE_MODEL_IDS.map((id) => ({ id })) }
+        : null
+  return body === null
+    ? new Response(null, { status: 200 })
+    : new Response(JSON.stringify(body), { status: 200 })
+}
+
 beforeEach(() => {
   stored = {}
   queryClient = new QueryClient({
@@ -120,7 +144,7 @@ beforeEach(() => {
   })
   installFakeBridge()
   providerFetchMock.mockReset()
-  providerFetchMock.mockResolvedValue(new Response(null, { status: 200 }))
+  providerFetchMock.mockImplementation(async (input) => successfulProviderResponse(input))
 })
 
 afterEach(() => {
@@ -208,6 +232,48 @@ describe('AiProvidersSection', () => {
     expect(screen.getByRole('option', { name: 'Ollama Cloud' })).toBeTruthy()
   })
 
+  it('refreshes Ollama models through /api/tags and merges a live-only model', async () => {
+    renderSection()
+    await waitFor(() => expect(screen.getByText(/No AI providers configured/)).toBeTruthy())
+
+    const dialog = openDialog()
+    fireEvent.keyDown(dialog.getByRole('combobox', { name: 'Provider' }), { key: 'ArrowDown' })
+    fireEvent.keyDown(await screen.findByRole('option', { name: 'Ollama Cloud' }), {
+      key: 'Enter',
+    })
+    fireEvent.change(dialog.getByLabelText('Base URL (optional)'), {
+      target: { value: 'https://ollama.com/api' },
+    })
+    fireEvent.change(dialog.getByLabelText('API key'), { target: { value: 'ollama-key' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Refresh models' }))
+
+    await waitFor(() => expect(dialog.getByRole('status').textContent).toContain('Loaded 7'))
+    expect(providerFetchMock).toHaveBeenCalledWith(
+      'https://ollama.com/api/tags',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Authorization: 'Bearer ollama-key' },
+      }),
+    )
+    fireEvent.click(dialog.getByRole('combobox', { name: 'Default model' }))
+    fireEvent.click(await screen.findByRole('option', { name: /private-model:latest/ }))
+    expect(saved).toEqual([])
+    expect(dialog.queryByText(/will be sent directly to this custom endpoint/i)).toBeNull()
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Add provider' }))
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(lastSavedDoc().aiProviders[0]).toMatchObject({
+      provider: 'ollama-cloud',
+      model: 'private-model:latest',
+    })
+    expect(lastSavedDoc().aiProviders[0]!.baseUrl).toBeUndefined()
+    expect(providerFetchMock).toHaveBeenCalledWith(
+      'https://ollama.com/api/ps',
+      expect.objectContaining({ method: 'GET' }),
+    )
+  })
+
   it('tests a saved custom endpoint without changing settings or the key', async () => {
     stored = {
       aiProviders: [
@@ -248,6 +314,25 @@ describe('AiProvidersSection', () => {
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toBe('API key is missing or invalid.'),
     )
+    expect(saved).toEqual([])
+  })
+
+  it('distinguishes a missing selected model from a valid connection', async () => {
+    stored = {
+      aiProviders: [entry({ id: 'retired', model: 'retired-model' })],
+      defaultAiProviderId: 'retired',
+    }
+    secrets.set('ai-api-key:retired', 'sk-valid')
+    renderSection()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Test connection' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(
+        'Connection successful, but the selected model was not found.',
+      ),
+    )
+    expect(providerFetchMock).toHaveBeenCalledTimes(2)
     expect(saved).toEqual([])
   })
 
@@ -313,10 +398,13 @@ describe('AiProvidersSection', () => {
     stored = twoStoredModels()
     secrets.set('ai-api-key:a', 'sk-slow')
     let resolveProbe!: (response: Response) => void
-    providerFetchMock.mockReturnValue(
+    providerFetchMock.mockReturnValueOnce(
       new Promise<Response>((resolve) => {
         resolveProbe = resolve
       }),
+    )
+    providerFetchMock.mockResolvedValueOnce(
+      successfulProviderResponse('https://api.anthropic.com/v1/models'),
     )
     renderSection()
 

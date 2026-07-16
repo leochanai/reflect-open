@@ -5,7 +5,7 @@ import type { LanguageModel } from 'ai'
 import type { AiProviderConfig } from '../settings/schema'
 import { anthropicDirectBrowserAccessHeaders } from './anthropic-headers'
 import { openRouterAttributionHeaders } from './openrouter'
-import { aiProvider } from './provider-catalog'
+import { providerInferenceBaseUrl } from './provider-endpoints'
 
 /** AI credentials and content must never be replayed across an HTTP redirect. */
 function fetchWithoutRedirects(fetchFn: typeof fetch): typeof fetch {
@@ -23,7 +23,7 @@ export function languageModel(
   apiKey: string,
   fetchFn: typeof fetch,
 ): LanguageModel {
-  const baseURL = config.baseUrl ?? aiProvider(config.provider).defaultBaseUrl
+  const baseURL = providerInferenceBaseUrl(config.provider, config.baseUrl)
   const safeFetch = fetchWithoutRedirects(fetchFn)
   switch (config.provider) {
     case 'openai': {

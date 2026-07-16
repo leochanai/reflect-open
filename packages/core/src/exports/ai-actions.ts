@@ -29,6 +29,15 @@ export {
 } from '../ai/chat/model-options'
 export { validateApiKey, type ApiKeyValidation } from '../ai/validate-key'
 export {
+  listProviderModels,
+  mergeProviderModels,
+  validateProviderConnection,
+  type DiscoveredProviderModel,
+  type ProviderConnectionValidation,
+  type ProviderModelListResult,
+  type ProviderModelValidation,
+} from '../ai/model-discovery'
+export {
   assertCloudAllowed,
   cloudSafeAssetDescription,
   cloudSafeGraphContext,

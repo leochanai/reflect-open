@@ -240,8 +240,15 @@ tombstones, manifests, watcher events, or internal provider payloads.
 - Settings presents user decisions first. Advanced diagnostics are opt-in.
 - Each configured AI provider offers an explicit connection test in its
   management surface. It stays in place while testing and reports success,
-  invalid credentials, or an unreachable endpoint without implying that note
-  content was sent or configuration was changed.
+  invalid credentials, an unreachable endpoint, a missing selected model, or
+  an unverified model without implying that note content was sent or
+  configuration was changed.
+- Provider setup keeps curated models as quiet recommendations, offers an
+  explicit refresh beside the model control, and always accepts an exact custom
+  model identifier. Loading, loaded, rejected-key, and unavailable-list states
+  stay inline; a failed refresh does not disable manual entry. Desktop uses a
+  keyboard-searchable combobox and mobile preserves the same behavior in its
+  touch settings sheet.
 - Conflict review protects both versions until the user confirms resolution.
 - States include first run, no graph, downloading, offline, credential missing,
   sync error, conflict, destructive confirmation, and successful recovery.

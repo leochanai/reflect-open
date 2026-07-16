@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import type { AiProviderConfig, ApiKeyValidation } from '@reflect/core'
+import type { AiProviderConfig, ProviderConnectionValidation } from '@reflect/core'
 
 /** The per-provider management sheet: make-default and remove wiring. */
 
@@ -24,13 +24,17 @@ const PROVIDER: AiProviderConfig = {
 
 const onMakeDefault = vi.fn<(id: string) => void>()
 const onRemove = vi.fn<(id: string) => Promise<void>>()
-const onTestConnection = vi.fn<(provider: AiProviderConfig) => Promise<ApiKeyValidation>>()
+const onTestConnection = vi.fn<
+  (provider: AiProviderConfig) => Promise<ProviderConnectionValidation>
+>()
 const onOpenChange = vi.fn<(open: boolean) => void>()
 
 beforeEach(() => {
   onMakeDefault.mockReset()
   onRemove.mockReset().mockResolvedValue(undefined)
-  onTestConnection.mockReset().mockResolvedValue('valid')
+  onTestConnection
+    .mockReset()
+    .mockResolvedValue({ connection: 'valid', model: 'available' })
   onOpenChange.mockReset()
 })
 
@@ -74,8 +78,22 @@ describe('AiProviderActionsDrawer', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
+  it('reports a missing model without calling it a credential failure', async () => {
+    onTestConnection.mockResolvedValue({ connection: 'valid', model: 'unavailable' })
+    renderSheet()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(
+        'Connection successful, but the selected model was not found.',
+      ),
+    )
+    expect(screen.getByRole('status').textContent).not.toMatch(/API key/i)
+  })
+
   it('discards an in-flight probe result after the sheet closes', async () => {
-    let resolveProbe: ((result: ApiKeyValidation) => void) | undefined
+    let resolveProbe: ((result: ProviderConnectionValidation) => void) | undefined
     onTestConnection.mockReturnValue(
       new Promise((resolve) => {
         resolveProbe = resolve
@@ -87,7 +105,9 @@ describe('AiProviderActionsDrawer', () => {
     await waitFor(() => expect(onTestConnection).toHaveBeenCalledWith(PROVIDER))
     fireEvent.click(screen.getByRole('button', { name: 'Use as default' }))
 
-    await act(async () => resolveProbe?.('valid'))
+    await act(async () =>
+      resolveProbe?.({ connection: 'valid', model: 'available' }),
+    )
 
     expect(screen.queryByRole('status')).toBeNull()
     expect(onOpenChange).toHaveBeenCalledWith(false)

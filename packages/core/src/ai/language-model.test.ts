@@ -200,6 +200,26 @@ describe('languageModel', () => {
     expect(calls[0]!.body).toContain(`"model":"${config.model}"`)
   })
 
+  it('maps an Ollama native /api Base URL to its OpenAI-compatible /v1 sibling', async () => {
+    const calls: RecordedCall[] = []
+    const config: AiProviderConfig = {
+      ...OLLAMA_CLOUD_CONFIG,
+      baseUrl: 'http://localhost:11434/api',
+    }
+
+    await generateText({
+      model: languageModel(
+        config,
+        'ollama-test',
+        recordingChatCompletionsFetch(calls, config.model),
+      ),
+      prompt: 'hello',
+      maxRetries: 0,
+    })
+
+    expect(calls[0]!.url).toBe('http://localhost:11434/v1/chat/completions')
+  })
+
   it('uses Chat Completions for a custom OpenAI-compatible Base URL', async () => {
     const calls: RecordedCall[] = []
     const config: AiProviderConfig = {

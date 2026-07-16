@@ -75,7 +75,7 @@ describe('validateApiKey', () => {
 
     expect(calls).toEqual([
       'https://gateway.example:8443/openai/v1/models',
-      'http://localhost:11434/v1/models',
+      'http://localhost:11434/api/ps',
     ])
   })
 

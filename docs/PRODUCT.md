@@ -163,16 +163,20 @@ Do not add these without a deliberate product-scope change:
 - Action: Reflect sends the minimum necessary permitted context directly to the
   selected provider or user-approved custom endpoint. Custom cloud endpoints
   require HTTPS; cleartext HTTP is reserved for exact local-loopback hosts.
-- Result: a configured provider exposes a connection test that reuses its saved
-  key and endpoint, sends no note content, and changes no configuration. The UI
-  distinguishes testing, success, rejected credentials, and an unreachable
-  endpoint so the user can retry or reconfigure deliberately. Generated output
-  cites or clearly relates to its source context and returns to the initiating
-  note or workflow.
+- Result: provider setup offers curated model recommendations, an explicit live
+  refresh, and exact custom-model entry. A configured provider exposes a
+  connection test that reuses its saved key and endpoint, sends no note content,
+  runs no generation, and changes no configuration. The UI distinguishes
+  endpoint/key failure from a missing or unverified selected model so the user
+  can retry, choose another model, or deliberately save an unverified custom
+  model. Generated output cites or clearly relates to its source context and
+  returns to the initiating note or workflow.
 - Failure and recovery: `private: true` content is hard-blocked. Unsafe Base
-  URLs are rejected before key validation or storage. Missing keys, provider
-  failure, or offline state produce a local, understandable recovery path and
-  never leak content through a fallback provider.
+  URLs are rejected before key validation or storage. A failed or unsupported
+  model refresh leaves manual exact-ID entry available; fetched catalogs remain
+  transient. Missing keys, provider failure, or offline state produce a local,
+  understandable recovery path and never leak content through a fallback
+  provider.
 
 ### Capture from outside the editor
 

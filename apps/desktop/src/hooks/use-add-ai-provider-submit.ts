@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { aiBaseUrlSchema, aiProvider, errorMessage, validateApiKey } from '@reflect/core'
+import {
+  aiBaseUrlSchema,
+  aiProvider,
+  errorMessage,
+  validateProviderConnection,
+} from '@reflect/core'
 import { providerFetch } from '@/lib/provider-fetch'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
 
@@ -19,6 +24,8 @@ export interface UseAddAiProviderSubmitValue {
    * saves it unverified (the submit control should say so).
    */
   unverified: boolean
+  /** Why a second explicit submit is required before saving. */
+  saveAnywayReason: SaveAnywayReason | null
   /** Clear the save-anyway downgrade — the key or provider changed. */
   resetUnverified: () => void
   /** True only while Keychain/settings persistence is in flight. */
@@ -26,6 +33,11 @@ export interface UseAddAiProviderSubmitValue {
   /** Verify the draft's key against its provider, then persist it. */
   submit: (draft: NewAiProvider) => Promise<void>
 }
+
+export type SaveAnywayReason =
+  | 'connection-unreachable'
+  | 'model-unavailable'
+  | 'model-unverified'
 
 /**
  * The add-AI-provider submit flow, shared by the desktop dialog and the
@@ -41,7 +53,7 @@ export function useAddAiProviderSubmit({
 }: UseAddAiProviderSubmitOptions): UseAddAiProviderSubmitValue {
   const { t } = useTranslation()
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [unverified, setUnverified] = useState(false)
+  const [saveAnywayReason, setSaveAnywayReason] = useState<SaveAnywayReason | null>(null)
   const [persisting, setPersisting] = useState(false)
   const submitAttempt = useRef(0)
 
@@ -57,7 +69,7 @@ export function useAddAiProviderSubmit({
     // Provider/key/Base URL edits invalidate any in-flight decision as well
     // as an already offered save-anyway downgrade.
     submitAttempt.current += 1
-    setUnverified(false)
+    setSaveAnywayReason(null)
   }, [])
 
   const submit = useCallback(
@@ -69,13 +81,18 @@ export function useAddAiProviderSubmit({
       const apiKey = draft.apiKey.trim()
       try {
         const { baseUrl: rawBaseUrl, ...draftWithoutBaseUrl } = draft
-        const baseUrl =
+        const parsedBaseUrl =
           rawBaseUrl === undefined || rawBaseUrl.trim() === ''
             ? undefined
             : aiBaseUrlSchema.parse(rawBaseUrl)
-        if (!unverified) {
-          const validation = await validateApiKey(
+        const baseUrl =
+          parsedBaseUrl === aiProvider(draft.provider).defaultBaseUrl
+            ? undefined
+            : parsedBaseUrl
+        if (saveAnywayReason === null) {
+          const validation = await validateProviderConnection(
             draft.provider,
+            draft.model,
             apiKey,
             providerFetch,
             baseUrl,
@@ -83,7 +100,7 @@ export function useAddAiProviderSubmit({
           if (submitAttempt.current !== attempt) {
             return
           }
-          if (validation === 'invalid') {
+          if (validation.connection === 'invalid') {
             setSubmitError(
               t('settings.providers.keyRejected', {
                 provider: aiProvider(draft.provider).label,
@@ -91,8 +108,16 @@ export function useAddAiProviderSubmit({
             )
             return
           }
-          if (validation === 'unreachable') {
-            setUnverified(true)
+          if (validation.connection === 'unreachable') {
+            setSaveAnywayReason('connection-unreachable')
+            return
+          }
+          if (validation.model === 'unavailable') {
+            setSaveAnywayReason('model-unavailable')
+            return
+          }
+          if (validation.model === 'unverified') {
+            setSaveAnywayReason('model-unverified')
             return
           }
         }
@@ -119,8 +144,15 @@ export function useAddAiProviderSubmit({
         }
       }
     },
-    [unverified, onAdd, onDone, t],
+    [saveAnywayReason, onAdd, onDone, t],
   )
 
-  return { submitError, unverified, resetUnverified, persisting, submit }
+  return {
+    submitError,
+    unverified: saveAnywayReason !== null,
+    saveAnywayReason,
+    resetUnverified,
+    persisting,
+    submit,
+  }
 }

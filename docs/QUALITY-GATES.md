@@ -118,6 +118,9 @@ is incomplete.
   creation boundary.
 - Provider/model configuration does not dominate the note, composer, result,
   citation, or recovery action.
+- Provider model discovery never turns a vendor-controlled catalog into a
+  closed allowlist: exact manual identifiers remain usable, and endpoint/key,
+  unavailable-model, and unverified-model results remain distinguishable.
 - Changes to a shared input or overlay primitive check sibling consumers and
   synthetic edge values rather than validating only the triggering screen.
 

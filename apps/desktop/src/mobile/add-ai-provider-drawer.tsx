@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
+import { RefreshCw } from 'lucide-react'
 import {
   AI_PROVIDERS,
   aiBaseUrlSchema,
@@ -8,6 +9,8 @@ import {
   type AiProviderId,
 } from '@reflect/core'
 import { InlineAlert } from '@/components/inline-alert'
+import { ProviderModelRefreshStatus } from '@/components/provider-model-refresh-status'
+import { ModelCombobox } from '@/components/settings/model-combobox'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
@@ -20,6 +23,7 @@ import {
 } from '@/components/ui/select'
 import { useAddAiProviderSubmit } from '@/hooks/use-add-ai-provider-submit'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
+import { useProviderModels } from '@/hooks/use-provider-models'
 import { localizedAiBaseUrlIssue } from '@/lib/ai-base-url-validation'
 
 interface AddAiProviderDrawerProps {
@@ -35,10 +39,10 @@ const FIELD_LABEL_CLASS = 'text-xs font-medium text-text-secondary'
  * The mobile "Add AI provider" bottom sheet — desktop's dialog as a Drawer
  * (the {@link ConnectGithubDrawer} form idiom: labeled fields, shadcn
  * Selects) over the same {@link useAddAiProviderSubmit} flow: verify key →
- * inline rejection / save-anyway downgrade → persist. Models come from the
- * provider's curated list; custom model ids stay a desktop affordance. The
- * sheet body mounts per open cycle, so a dismissed half-typed key never
- * leaks into the next open.
+ * inline rejection / save-anyway downgrade → persist. Its model combobox
+ * merges curated and live provider models while always accepting an exact
+ * custom id. The sheet body mounts per open cycle, so a dismissed half-typed
+ * key never leaks into the next open.
  */
 export function AddAiProviderDrawer({
   open,
@@ -95,6 +99,7 @@ function AddAiProviderSheet({
   const {
     submitError,
     unverified,
+    saveAnywayReason,
     resetUnverified,
     persisting,
     submit,
@@ -107,11 +112,19 @@ function AddAiProviderSheet({
     return () => setPersisting(false)
   }, [persisting, setPersisting])
   const provider = aiProvider(providerId)
+  const {
+    models,
+    discoveredCount,
+    state: modelRefreshState,
+    refresh: refreshModels,
+    reset: resetModels,
+  } = useProviderModels(providerId)
   const parsedBaseUrl = baseUrl.trim() === '' ? null : aiBaseUrlSchema.safeParse(baseUrl)
   const baseUrlError =
     parsedBaseUrl !== null && !parsedBaseUrl.success
       ? localizedAiBaseUrlIssue(t, parsedBaseUrl.error.issues[0]?.message)
       : null
+  const canRefreshModels = apiKey.trim() !== '' && baseUrlError === null
 
   const submitDraft = async (): Promise<void> => {
     setSubmitting(true)
@@ -147,6 +160,7 @@ function AddAiProviderSheet({
               setModel(next.models[0].id)
               setBaseUrl('')
               resetUnverified()
+              resetModels()
             }}
           >
             <SelectTrigger aria-label={t('settings.providers.provider')} className="w-full">
@@ -178,6 +192,7 @@ function AddAiProviderSheet({
             onChange={(event) => {
               setBaseUrl(event.target.value)
               resetUnverified()
+              resetModels()
             }}
           />
           {baseUrlError !== null ? (
@@ -192,19 +207,45 @@ function AddAiProviderSheet({
         </label>
 
         <div className="flex flex-col gap-1">
-          <span className={FIELD_LABEL_CLASS}>{t('settings.providers.defaultModel')}</span>
-          <Select disabled={submitting} value={model} onValueChange={setModel}>
-            <SelectTrigger aria-label={t('settings.providers.defaultModel')} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {provider.models.map((candidate) => (
-                <SelectItem key={candidate.id} value={candidate.id}>
-                  {candidate.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center justify-between gap-2">
+            <span className={FIELD_LABEL_CLASS}>{t('settings.providers.defaultModel')}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              disabled={!canRefreshModels || submitting || modelRefreshState === 'loading'}
+              onClick={() => {
+                resetUnverified()
+                void refreshModels({
+                  provider: provider.id,
+                  apiKey,
+                  ...(parsedBaseUrl?.success === true ? { baseUrl: parsedBaseUrl.data } : {}),
+                })
+              }}
+            >
+              <RefreshCw
+                aria-hidden
+                className={modelRefreshState === 'loading' ? 'animate-spin' : undefined}
+              />
+              {modelRefreshState === 'loading'
+                ? t('settings.providers.refreshingModels')
+                : t('settings.providers.refreshModels')}
+            </Button>
+          </div>
+          <ModelCombobox
+            value={model}
+            provider={provider.id}
+            models={models}
+            disabled={submitting}
+            onChange={(modelId) => {
+              setModel(modelId)
+              resetUnverified()
+            }}
+          />
+          <ProviderModelRefreshStatus
+            state={modelRefreshState}
+            count={discoveredCount}
+          />
         </div>
 
         <label className="flex flex-col gap-1">
@@ -219,11 +260,12 @@ function AddAiProviderSheet({
             onChange={(event) => {
               setApiKey(event.target.value)
               resetUnverified()
+              resetModels()
             }}
           />
         </label>
 
-        {parsedBaseUrl !== null && parsedBaseUrl.success ? (
+        {parsedBaseUrl?.success === true && parsedBaseUrl.data !== provider.defaultBaseUrl ? (
           <InlineAlert tone="warning">
             {t('settings.providers.customEndpointNotice')}
           </InlineAlert>
@@ -241,9 +283,19 @@ function AddAiProviderSheet({
         </label>
 
         {submitError !== null ? <InlineAlert tone="error">{submitError}</InlineAlert> : null}
-        {unverified ? (
+        {saveAnywayReason === 'connection-unreachable' ? (
           <InlineAlert tone="warning">
             {t('settings.providers.verifyFailed', { provider: provider.label })}
+          </InlineAlert>
+        ) : null}
+        {saveAnywayReason === 'model-unavailable' ? (
+          <InlineAlert tone="warning">
+            {t('settings.providers.modelUnavailable', { model })}
+          </InlineAlert>
+        ) : null}
+        {saveAnywayReason === 'model-unverified' ? (
+          <InlineAlert tone="warning">
+            {t('settings.providers.modelUnverified')}
           </InlineAlert>
         ) : null}
         <Button

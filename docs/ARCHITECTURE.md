@@ -222,13 +222,33 @@ content onto a LAN or the public network. URL credentials, queries, and
 fragments are rejected before key validation or persistence. The Tauri HTTP
 scope mirrors that policy: arbitrary HTTPS ports plus cleartext loopback only.
 
+Provider endpoints are resolved by operation rather than assuming one path has
+every protocol surface. In particular, Ollama's documented `/api` base uses
+`/api/ps` for authentication and `/api/tags` for model discovery, while model
+generation continues through its OpenAI-compatible `/v1/chat/completions`
+surface. A configured bare Ollama host or explicit `/api` base resolves to
+those siblings. The official Ollama host and exact loopback hosts also accept a
+compatible `/v1` base; a remote custom `/v1` or other compatibility path is
+preserved verbatim as an OpenAI-compatible gateway.
+
+Live model discovery belongs to `packages/core/src/ai`: provider responses are
+validated before model identifiers and labels reach the UI. Curated models stay
+first, live-only models are appended by exact identifier, and only the selected
+model identifier is persisted. The fetched catalog is transient, and a failed
+listing never removes manual exact-ID entry.
+When a listing declares another page but the selected identifier is not on the
+current page, availability remains unverified rather than being reported as
+unavailable.
+
 Configured-provider connection tests stay in the shared provider settings
 controller: read the existing key from OS Keychain, pass it with the configured
 provider/Base URL to the same no-content authenticated probe used during add,
-and return only valid, invalid, or unreachable. The action does not persist
-settings, replace credentials, run a model generation, or fall back to another
-provider. Desktop rows and the mobile management drawer own only transient
-testing/result presentation.
+then inspect the selected identifier through the model-listing endpoint when
+available. The result carries endpoint/key status separately from model
+available, unavailable, or unverified status. The action does not persist
+settings or fetched catalogs, replace credentials, run a model generation, or
+fall back to another provider. Desktop rows and the mobile management drawer
+own only transient testing/result presentation.
 
 ## State ownership
 

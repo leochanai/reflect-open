@@ -39,7 +39,7 @@ describe('AI_PROVIDERS', () => {
     expect(aiProvider('deepseek').models[0]).toMatchObject({ id: 'deepseek-v4-pro' })
     expect(aiProvider('ollama-cloud')).toMatchObject({
       label: 'Ollama Cloud',
-      defaultBaseUrl: 'https://ollama.com/v1',
+      defaultBaseUrl: 'https://ollama.com/api',
     })
     expect(aiProvider('ollama-cloud').models[0]).toMatchObject({ id: 'gpt-oss:120b' })
   })

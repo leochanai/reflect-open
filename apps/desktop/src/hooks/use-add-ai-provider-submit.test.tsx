@@ -75,4 +75,26 @@ describe('useAddAiProviderSubmit stale probes', () => {
     expect(onDone).not.toHaveBeenCalled()
     expect(result.current.unverified).toBe(false)
   })
+
+  it('reports a missing model separately and saves only after explicit confirmation', async () => {
+    providerFetch
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: [{ id: 'another-model' }] }), { status: 200 }),
+      )
+    const onAdd = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    const onDone = vi.fn()
+    const { result } = renderHook(() => useAddAiProviderSubmit({ onAdd, onDone }))
+
+    await act(async () => result.current.submit(DRAFT))
+
+    expect(result.current.saveAnywayReason).toBe('model-unavailable')
+    expect(result.current.submitError).toBeNull()
+    expect(onAdd).not.toHaveBeenCalled()
+
+    await act(async () => result.current.submit(DRAFT))
+    expect(onAdd).toHaveBeenCalledWith(DRAFT)
+    expect(onDone).toHaveBeenCalled()
+    expect(providerFetch).toHaveBeenCalledTimes(2)
+  })
 })

@@ -31,7 +31,7 @@ export interface AiProviderInfo {
   id: AiProviderId
   /** Human-readable provider name shown in pickers. */
   label: string
-  /** The API base used when the configured entry has no custom override. */
+  /** The provider's documented base shown and used when no override is configured. */
   defaultBaseUrl: string
   /** Placeholder illustrating the provider's API-key format. */
   keyPlaceholder: string
@@ -109,7 +109,7 @@ export const AI_PROVIDERS: NonEmptyArray<AiProviderInfo> = [
   {
     id: 'ollama-cloud',
     label: 'Ollama Cloud',
-    defaultBaseUrl: 'https://ollama.com/v1',
+    defaultBaseUrl: 'https://ollama.com/api',
     keyPlaceholder: 'Ollama API key',
     models: [
       { id: 'gpt-oss:120b', label: 'GPT-OSS 120B', contextWindow: 128_000 },

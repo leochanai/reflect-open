@@ -1,7 +1,6 @@
 import type { AiProviderId } from '../settings/schema'
-import { anthropicDirectBrowserAccessHeaders } from './anthropic-headers'
 import { APP_REVIEW_STUB_KEY } from './audio-memo-review-stub'
-import { aiProvider } from './provider-catalog'
+import { providerAuthProbe } from './provider-endpoints'
 
 /**
  * BYOK key validation (Plan 10): one cheap authenticated probe against the
@@ -17,62 +16,13 @@ import { aiProvider } from './provider-catalog'
  */
 export type ApiKeyValidation = 'valid' | 'invalid' | 'unreachable'
 
-interface KeyProbe {
-  path: string
-  headers: (key: string) => Record<string, string>
-  /** Statuses that mean "the provider rejected this key" (vs. can't tell). */
-  invalidStatuses: number[]
-}
-
-interface ValidateApiKeyOptions {
+export interface ValidateApiKeyOptions {
   /** Preserve the App Review canned path when adding a key; saved-entry tests disable it. */
   acceptAppReviewStub?: boolean
 }
 
 /** Connection probes must always settle so add/test UI cannot spin forever. */
 export const API_KEY_VALIDATION_TIMEOUT_MS = 15_000
-
-const PROBES: Record<AiProviderId, KeyProbe> = {
-  openai: {
-    path: 'models',
-    headers: (key) => ({ Authorization: `Bearer ${key}` }),
-    invalidStatuses: [401, 403],
-  },
-  anthropic: {
-    path: 'models',
-    headers: (key) => ({
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-      ...anthropicDirectBrowserAccessHeaders(),
-    }),
-    invalidStatuses: [401, 403],
-  },
-  google: {
-    path: 'models',
-    headers: (key) => ({ 'x-goog-api-key': key }),
-    // Gemini reports a malformed key as 400 INVALID_ARGUMENT.
-    invalidStatuses: [400, 401, 403],
-  },
-  openrouter: {
-    path: 'key',
-    headers: (key) => ({ Authorization: `Bearer ${key}` }),
-    invalidStatuses: [401, 403],
-  },
-  deepseek: {
-    path: 'models',
-    headers: (key) => ({ Authorization: `Bearer ${key}` }),
-    invalidStatuses: [401, 403],
-  },
-  'ollama-cloud': {
-    path: 'models',
-    headers: (key) => ({ Authorization: `Bearer ${key}` }),
-    invalidStatuses: [401, 403],
-  },
-}
-
-function endpointUrl(baseUrl: string, path: string): string {
-  return `${baseUrl.replace(/\/+$/u, '')}/${path.replace(/^\/+/, '')}`
-}
 
 /**
  * Probe `provider` with `apiKey`. `fetchFn` lets hosts substitute a
@@ -92,16 +42,7 @@ export async function validateApiKey(
   if (apiKey === APP_REVIEW_STUB_KEY && options.acceptAppReviewStub !== false) {
     return 'valid'
   }
-  const probe = PROBES[provider]
-  const defaultBaseUrl = aiProvider(provider).defaultBaseUrl
-  // Ollama's model listing is intentionally public and accepts even a bad
-  // Authorization header. Its no-content running-models endpoint performs an
-  // actual auth decision. Custom Ollama-compatible hosts use the conventional
-  // OpenAI-compatible `/models` probe instead.
-  const url =
-    provider === 'ollama-cloud' && baseUrl === undefined
-      ? 'https://ollama.com/api/ps'
-      : endpointUrl(baseUrl ?? defaultBaseUrl, probe.path)
+  const probe = providerAuthProbe(provider, apiKey, baseUrl)
   let response: Response
   const controller = new AbortController()
   let timeoutId: ReturnType<typeof setTimeout> | undefined
@@ -113,9 +54,9 @@ export async function validateApiKey(
   })
   try {
     response = await Promise.race([
-      fetchFn(url, {
+      fetchFn(probe.url, {
         method: 'GET',
-        headers: probe.headers(apiKey),
+        headers: probe.headers,
         redirect: 'error',
         signal: controller.signal,
       }),

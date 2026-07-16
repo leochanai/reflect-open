@@ -1,9 +1,12 @@
 import type { ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ApiKeyValidation } from '@reflect/core'
+import type { ProviderConnectionValidation } from '@reflect/core'
 import { cn } from '@/lib/utils'
 
-export type AiProviderConnectionTestState = 'idle' | 'testing' | ApiKeyValidation
+export type AiProviderConnectionTestState =
+  | 'idle'
+  | 'testing'
+  | ProviderConnectionValidation
 
 interface AiProviderConnectionStatusProps {
   state: AiProviderConnectionTestState
@@ -20,14 +23,24 @@ export function AiProviderConnectionStatus({
     return null
   }
 
-  const message =
-    state === 'testing'
-      ? t('settings.providers.testingConnection')
-      : state === 'valid'
-        ? t('settings.providers.connectionSuccess')
-        : state === 'invalid'
-          ? t('settings.providers.connectionInvalid')
-          : t('settings.providers.connectionUnreachable')
+  const message = (() => {
+    if (state === 'testing') return t('settings.providers.testingConnection')
+    if (state.connection === 'invalid') return t('settings.providers.connectionInvalid')
+    if (state.connection === 'unreachable') {
+      return t('settings.providers.connectionUnreachable')
+    }
+    if (state.model === 'unavailable') {
+      return t('settings.providers.connectionModelUnavailable')
+    }
+    if (state.model === 'unverified') {
+      return t('settings.providers.connectionModelUnverified')
+    }
+    return t('settings.providers.connectionSuccess')
+  })()
+
+  const isError =
+    state !== 'testing' &&
+    (state.connection === 'invalid' || state.model === 'unavailable')
 
   return (
     <p
@@ -35,7 +48,7 @@ export function AiProviderConnectionStatus({
       aria-live="polite"
       className={cn(
         'text-xs',
-        state === 'invalid' ? 'text-destructive' : 'text-text-muted',
+        isError ? 'text-destructive' : 'text-text-muted',
         className,
       )}
     >

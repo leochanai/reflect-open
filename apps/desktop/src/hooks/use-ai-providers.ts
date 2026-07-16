@@ -2,15 +2,16 @@ import { useCallback } from 'react'
 import {
   aiKeySecretName,
   aiBaseUrlSchema,
+  aiProvider,
   apiKeyHint,
   defaultAiProvider,
   deleteSecret,
   getSecret,
   setSecret,
-  validateApiKey,
+  validateProviderConnection,
   withAiProviderAdded,
   withAiProviderRemoved,
-  type ApiKeyValidation,
+  type ProviderConnectionValidation,
   type AiProviderConfig,
   type AiProviderId,
   type AppError,
@@ -53,7 +54,7 @@ interface UseAiProvidersValue {
   /** Make the entry with `id` the app-wide default. */
   makeDefault: (id: string) => void
   /** Probe a configured entry with its saved key without changing settings. */
-  testConnection: (config: AiProviderConfig) => Promise<ApiKeyValidation>
+  testConnection: (config: AiProviderConfig) => Promise<ProviderConnectionValidation>
 }
 
 export function useAiProviders(): UseAiProvidersValue {
@@ -84,8 +85,12 @@ export function useAiProviders(): UseAiProvidersValue {
         }
         throw error
       }
-      const baseUrl =
+      const parsedBaseUrl =
         draft.baseUrl === undefined ? undefined : aiBaseUrlSchema.parse(draft.baseUrl)
+      const baseUrl =
+        parsedBaseUrl === aiProvider(draft.provider).defaultBaseUrl
+          ? undefined
+          : parsedBaseUrl
       const id = crypto.randomUUID()
       await setSecret(aiKeySecretName(id), draft.apiKey)
       updateSettingsWith((current) => {
@@ -134,14 +139,15 @@ export function useAiProviders(): UseAiProvidersValue {
   )
 
   const testConnection = useCallback(
-    async (config: AiProviderConfig): Promise<ApiKeyValidation> => {
+    async (config: AiProviderConfig): Promise<ProviderConnectionValidation> => {
       try {
         const apiKey = await getSecret(aiKeySecretName(config.id))
         if (apiKey === null || apiKey.trim() === '') {
-          return 'invalid'
+          return { connection: 'invalid', model: 'unverified' }
         }
-        return await validateApiKey(
+        return await validateProviderConnection(
           config.provider,
+          config.model,
           apiKey,
           providerFetch,
           config.baseUrl,
@@ -151,7 +157,7 @@ export function useAiProviders(): UseAiProvidersValue {
         // Keychain access can fail independently of provider reachability. The
         // user-facing result is still a retryable connection-test failure and
         // never falls back to another key or provider.
-        return 'unreachable'
+        return { connection: 'unreachable', model: 'unverified' }
       }
     },
     [],

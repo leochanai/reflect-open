@@ -6,7 +6,7 @@ import {
   aiProvider,
   errorMessage,
   type AiProviderConfig,
-  type ApiKeyValidation,
+  type ProviderConnectionValidation,
 } from '@reflect/core'
 import {
   AiProviderConnectionStatus,
@@ -25,7 +25,7 @@ interface AiProviderRowProps {
   /** Remove the entry and its keychain secret; rejects on failure. */
   onRemove: (id: string) => Promise<void>
   /** Probe the saved key and configured endpoint without changing either. */
-  onTestConnection: (config: AiProviderConfig) => Promise<ApiKeyValidation>
+  onTestConnection: (config: AiProviderConfig) => Promise<ProviderConnectionValidation>
 }
 
 /**
@@ -59,7 +59,7 @@ export function AiProviderRow({
     try {
       setConnectionState(await onTestConnection(config))
     } catch {
-      setConnectionState('unreachable')
+      setConnectionState({ connection: 'unreachable', model: 'unverified' })
     }
   }
 
