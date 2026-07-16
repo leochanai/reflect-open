@@ -1,7 +1,18 @@
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { Trash2 } from 'lucide-react'
-import { aiModelLabel, aiProvider, errorMessage, type AiProviderConfig } from '@reflect/core'
+import {
+  aiModelLabel,
+  aiProvider,
+  errorMessage,
+  type AiProviderConfig,
+  type ApiKeyValidation,
+} from '@reflect/core'
+import {
+  AiProviderConnectionStatus,
+  type AiProviderConnectionTestState,
+} from '@/components/ai-provider-connection-status'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { startOperation } from '@/lib/operations'
 
 interface AiProviderRowProps {
@@ -12,6 +23,8 @@ interface AiProviderRowProps {
   onMakeDefault: (id: string) => void
   /** Remove the entry and its keychain secret; rejects on failure. */
   onRemove: (id: string) => Promise<void>
+  /** Probe the saved key and configured endpoint without changing either. */
+  onTestConnection: (config: AiProviderConfig) => Promise<ApiKeyValidation>
 }
 
 /**
@@ -25,7 +38,10 @@ export function AiProviderRow({
   isDefault,
   onMakeDefault,
   onRemove,
+  onTestConnection,
 }: AiProviderRowProps): ReactElement {
+  const [connectionState, setConnectionState] =
+    useState<AiProviderConnectionTestState>('idle')
   const providerLabel = aiProvider(config.provider).label
   const modelLabel = aiModelLabel(config.provider, config.model)
   const name = `${providerLabel} — ${modelLabel}`
@@ -36,6 +52,15 @@ export function AiProviderRow({
     })
   }
 
+  const testConnection = async (): Promise<void> => {
+    setConnectionState('testing')
+    try {
+      setConnectionState(await onTestConnection(config))
+    } catch {
+      setConnectionState('unreachable')
+    }
+  }
+
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="min-w-0">
@@ -43,8 +68,25 @@ export function AiProviderRow({
         <p className="mt-0.5 text-xs text-text-muted">
           API key <span className="font-mono">·····{config.keyHint}</span>
         </p>
+        {config.baseUrl !== undefined ? (
+          <p className="mt-0.5 truncate text-xs text-text-muted" title={config.baseUrl}>
+            Custom endpoint {config.baseUrl}
+          </p>
+        ) : null}
+        <AiProviderConnectionStatus state={connectionState} className="mt-1" />
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          disabled={connectionState === 'testing'}
+          onClick={() => void testConnection()}
+          className="text-text-secondary hover:bg-surface-hover hover:text-text"
+        >
+          {connectionState === 'testing' ? <Spinner /> : null}
+          {connectionState === 'testing' ? 'Testing…' : 'Test connection'}
+        </Button>
         {isDefault ? (
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-soft-text">
             Default

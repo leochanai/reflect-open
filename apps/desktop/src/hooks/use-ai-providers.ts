@@ -1,16 +1,21 @@
 import { useCallback } from 'react'
 import {
   aiKeySecretName,
+  aiBaseUrlSchema,
   apiKeyHint,
   defaultAiProvider,
   deleteSecret,
+  getSecret,
   setSecret,
+  validateApiKey,
   withAiProviderAdded,
   withAiProviderRemoved,
+  type ApiKeyValidation,
   type AiProviderConfig,
   type AiProviderId,
   type AppError,
 } from '@reflect/core'
+import { providerFetch } from '@/lib/provider-fetch'
 import { useSettings } from '@/providers/settings-provider'
 
 /**
@@ -24,6 +29,8 @@ import { useSettings } from '@/providers/settings-provider'
 export interface NewAiProvider {
   provider: AiProviderId
   model: string
+  /** Optional user-approved endpoint override; omitted uses the provider default. */
+  baseUrl?: string
   apiKey: string
   isDefault: boolean
 }
@@ -44,6 +51,8 @@ interface UseAiProvidersValue {
   removeProvider: (id: string) => Promise<void>
   /** Make the entry with `id` the app-wide default. */
   makeDefault: (id: string) => void
+  /** Probe a configured entry with its saved key without changing settings. */
+  testConnection: (config: AiProviderConfig) => Promise<ApiKeyValidation>
 }
 
 export function useAiProviders(): UseAiProvidersValue {
@@ -75,12 +84,20 @@ export function useAiProviders(): UseAiProvidersValue {
         }
         throw error
       }
+      const baseUrl =
+        draft.baseUrl === undefined ? undefined : aiBaseUrlSchema.parse(draft.baseUrl)
       const id = crypto.randomUUID()
       await setSecret(aiKeySecretName(id), draft.apiKey)
       updateSettingsWith((current) => {
         const next = withAiProviderAdded(
           { providers: current.aiProviders, defaultProviderId: current.defaultAiProviderId },
-          { id, provider: draft.provider, model: draft.model, keyHint: apiKeyHint(draft.apiKey) },
+          {
+            id,
+            provider: draft.provider,
+            model: draft.model,
+            ...(baseUrl !== undefined ? { baseUrl } : {}),
+            keyHint: apiKeyHint(draft.apiKey),
+          },
           draft.isDefault,
         )
         return { aiProviders: next.providers, defaultAiProviderId: next.defaultProviderId }
@@ -116,5 +133,36 @@ export function useAiProviders(): UseAiProvidersValue {
     [updateSettingsWith],
   )
 
-  return { providers, defaultProvider, addProvider, removeProvider, makeDefault }
+  const testConnection = useCallback(
+    async (config: AiProviderConfig): Promise<ApiKeyValidation> => {
+      try {
+        const apiKey = await getSecret(aiKeySecretName(config.id))
+        if (apiKey === null || apiKey.trim() === '') {
+          return 'invalid'
+        }
+        return await validateApiKey(
+          config.provider,
+          apiKey,
+          providerFetch,
+          config.baseUrl,
+          { acceptAppReviewStub: false },
+        )
+      } catch {
+        // Keychain access can fail independently of provider reachability. The
+        // user-facing result is still a retryable connection-test failure and
+        // never falls back to another key or provider.
+        return 'unreachable'
+      }
+    },
+    [],
+  )
+
+  return {
+    providers,
+    defaultProvider,
+    addProvider,
+    removeProvider,
+    makeDefault,
+    testConnection,
+  }
 }

@@ -11,6 +11,7 @@ interface RecordedCall {
   readonly url: string
   readonly headers: Headers
   readonly body: string | null
+  readonly redirect: RequestRedirect | undefined
 }
 
 const ANTHROPIC_CONFIG: AiProviderConfig = {
@@ -34,12 +35,27 @@ const OPENROUTER_CONFIG: AiProviderConfig = {
   keyHint: 'wxyz1',
 }
 
+const DEEPSEEK_CONFIG: AiProviderConfig = {
+  id: 'cfg-deepseek',
+  provider: 'deepseek',
+  model: 'deepseek-v4-pro',
+  keyHint: 'wxyz1',
+}
+
+const OLLAMA_CLOUD_CONFIG: AiProviderConfig = {
+  id: 'cfg-ollama-cloud',
+  provider: 'ollama-cloud',
+  model: 'gpt-oss:120b',
+  keyHint: 'wxyz1',
+}
+
 function recordingAnthropicFetch(calls: RecordedCall[]): typeof fetch {
   return async (input, init) => {
     calls.push({
       url: String(input),
       headers: new Headers(init?.headers),
       body: typeof init?.body === 'string' ? init.body : null,
+      redirect: init?.redirect,
     })
     return new Response(
       JSON.stringify({
@@ -63,6 +79,7 @@ function recordingOpenAiFetch(calls: RecordedCall[]): typeof fetch {
       url: String(input),
       headers: new Headers(init?.headers),
       body: typeof init?.body === 'string' ? init.body : null,
+      redirect: init?.redirect,
     })
     return new Response(
       JSON.stringify({
@@ -83,19 +100,20 @@ function recordingOpenAiFetch(calls: RecordedCall[]): typeof fetch {
   }
 }
 
-function recordingOpenRouterFetch(calls: RecordedCall[]): typeof fetch {
+function recordingChatCompletionsFetch(calls: RecordedCall[], model: string): typeof fetch {
   return async (input, init) => {
     calls.push({
       url: String(input),
       headers: new Headers(init?.headers),
       body: typeof init?.body === 'string' ? init.body : null,
+      redirect: init?.redirect,
     })
     return new Response(
       JSON.stringify({
         id: 'chatcmpl_123',
         object: 'chat.completion',
         created: 0,
-        model: OPENROUTER_CONFIG.model,
+        model,
         choices: [
           {
             index: 0,
@@ -148,7 +166,11 @@ describe('languageModel', () => {
     const calls: RecordedCall[] = []
 
     await generateText({
-      model: languageModel(OPENROUTER_CONFIG, 'sk-or-v1-test', recordingOpenRouterFetch(calls)),
+      model: languageModel(
+        OPENROUTER_CONFIG,
+        'sk-or-v1-test',
+        recordingChatCompletionsFetch(calls, OPENROUTER_CONFIG.model),
+      ),
       prompt: 'hello',
       maxRetries: 0,
     })
@@ -158,5 +180,42 @@ describe('languageModel', () => {
     expect(calls[0]!.headers.get('Authorization')).toBe('Bearer sk-or-v1-test')
     expect(calls[0]!.headers.get('HTTP-Referer')).toBe('https://reflect.app')
     expect(calls[0]!.headers.get('X-OpenRouter-Title')).toBe('Reflect')
+  })
+
+  it.each([
+    [DEEPSEEK_CONFIG, 'sk-deepseek-test', 'https://api.deepseek.com/chat/completions'],
+    [OLLAMA_CLOUD_CONFIG, 'ollama-test', 'https://ollama.com/v1/chat/completions'],
+  ])('routes %s through its OpenAI-compatible chat endpoint', async (config, key, url) => {
+    const calls: RecordedCall[] = []
+
+    await generateText({
+      model: languageModel(config, key, recordingChatCompletionsFetch(calls, config.model)),
+      prompt: 'hello',
+      maxRetries: 0,
+    })
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.url).toBe(url)
+    expect(calls[0]!.headers.get('Authorization')).toBe(`Bearer ${key}`)
+    expect(calls[0]!.body).toContain(`"model":"${config.model}"`)
+  })
+
+  it('uses Chat Completions for a custom OpenAI-compatible Base URL', async () => {
+    const calls: RecordedCall[] = []
+    const config: AiProviderConfig = {
+      ...OPENAI_CONFIG,
+      model: 'local-model',
+      baseUrl: 'http://localhost:11434/v1',
+    }
+
+    await generateText({
+      model: languageModel(config, 'local-key', recordingChatCompletionsFetch(calls, config.model)),
+      prompt: 'hello',
+      maxRetries: 0,
+    })
+
+    expect(calls[0]!.url).toBe('http://localhost:11434/v1/chat/completions')
+    expect(calls[0]!.headers.get('Authorization')).toBe('Bearer local-key')
+    expect(calls[0]!.redirect).toBe('error')
   })
 })

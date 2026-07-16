@@ -13,6 +13,7 @@ const MAX_FALLBACK_WORDS = 8
 const OPENAI_AUDIO_MEMO_TITLE_MODEL = 'gpt-5.4-nano'
 const ANTHROPIC_AUDIO_MEMO_TITLE_MODEL = 'claude-haiku-4-5'
 const GOOGLE_AUDIO_MEMO_TITLE_MODEL = 'gemini-3.1-flash-lite'
+const DEEPSEEK_AUDIO_MEMO_TITLE_MODEL = 'deepseek-v4-flash'
 
 const audioMemoTitleSchema = z.object({
   title: z.string(),
@@ -45,7 +46,13 @@ function audioMemoTitleConfig(config: AiProviderConfig): AiProviderConfig | null
     case 'google':
       return { ...config, model: GOOGLE_AUDIO_MEMO_TITLE_MODEL }
     case 'openrouter':
+    case 'ollama-cloud':
+      // These catalogs do not guarantee a low-cost title model. Preserve the
+      // existing transcript-derived title instead of spending the configured
+      // general-purpose model on a cosmetic follow-up request.
       return null
+    case 'deepseek':
+      return { ...config, model: DEEPSEEK_AUDIO_MEMO_TITLE_MODEL }
   }
 }
 

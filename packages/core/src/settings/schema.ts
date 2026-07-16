@@ -299,13 +299,72 @@ export const graphColorsSchema = z
  * The cloud AI providers Reflect can call directly (BYOK — the user's own
  * keys, no Reflect-hosted proxy).
  */
-export const aiProviderIdSchema = z.enum(['openai', 'anthropic', 'google', 'openrouter'])
-
+export const aiProviderIdSchema = z.enum([
+  'openai',
+  'anthropic',
+  'google',
+  'openrouter',
+  'deepseek',
+  'ollama-cloud',
+])
 export type AiProviderId = z.infer<typeof aiProviderIdSchema>
 
+const AI_LOCAL_HTTP_URL = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]+)?(?=[/?#]|$)/iu
+
 /**
- * One configured AI provider: the provider, its default model id, and a key
- * hint. The API key itself lives in the OS keychain (addressed by `id` — see
+ * User-approved AI endpoint: HTTPS in the cloud or cleartext HTTP only on the
+ * local machine. Credentials, queries, and fragments are rejected; trailing
+ * slashes are removed so validation and model calls join identical paths.
+ */
+export const aiBaseUrlSchema = z.string().trim().transform((value, context) => {
+  if (value.length === 0 || value.length > 2_048) {
+    context.addIssue({ code: 'custom', message: 'Enter a valid absolute Base URL.' })
+    return z.NEVER
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(value)
+  } catch {
+    context.addIssue({ code: 'custom', message: 'Enter a valid absolute Base URL.' })
+    return z.NEVER
+  }
+
+  // WHATWG parsing canonicalizes `127.1` and decimal IPv4 to 127.0.0.1; check
+  // the raw authority because the contract allows only the two literal hosts.
+  const isLocalHttp = parsed.protocol === 'http:' && AI_LOCAL_HTTP_URL.test(value)
+  if (parsed.protocol !== 'https:' && !isLocalHttp) {
+    context.addIssue({
+      code: 'custom',
+      message: 'Use HTTPS, or HTTP only for localhost or 127.0.0.1.',
+    })
+    return z.NEVER
+  }
+  if (parsed.username !== '' || parsed.password !== '') {
+    context.addIssue({
+      code: 'custom',
+      message: 'Base URL cannot include a username or password.',
+    })
+    return z.NEVER
+  }
+  if (parsed.search !== '' || parsed.hash !== '') {
+    context.addIssue({
+      code: 'custom',
+      message: 'Base URL cannot include a query or fragment.',
+    })
+    return z.NEVER
+  }
+
+  parsed.pathname = parsed.pathname.replace(/\/+$/u, '')
+  return parsed.toString().replace(/\/$/u, '')
+})
+
+export type AiBaseUrl = z.infer<typeof aiBaseUrlSchema>
+
+/**
+ * One configured AI provider: the provider, its default model id, an optional
+ * user-approved API base URL, and a key hint. The API key itself lives in the
+ * OS keychain (addressed by `id` — see
  * `aiKeySecretName`) and **never** in this document; `keyHint` keeps only the
  * key's trailing characters so the settings UI can identify it. Which entry
  * is the app-wide default is a sibling scalar (`defaultAiProviderId`), not a
@@ -315,6 +374,7 @@ export const aiProviderConfigSchema = z.object({
   id: z.string().min(1),
   provider: aiProviderIdSchema,
   model: z.string().min(1),
+  baseUrl: aiBaseUrlSchema.optional(),
   keyHint: z.string().catch(''),
 })
 

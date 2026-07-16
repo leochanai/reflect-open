@@ -30,6 +30,19 @@ describe('AI_PROVIDERS', () => {
       keyPlaceholder: 'sk-or-v1-…',
     })
   })
+
+  it('includes DeepSeek and Ollama Cloud with their direct API defaults', () => {
+    expect(aiProvider('deepseek')).toMatchObject({
+      label: 'DeepSeek',
+      defaultBaseUrl: 'https://api.deepseek.com',
+    })
+    expect(aiProvider('deepseek').models[0]).toMatchObject({ id: 'deepseek-v4-pro' })
+    expect(aiProvider('ollama-cloud')).toMatchObject({
+      label: 'Ollama Cloud',
+      defaultBaseUrl: 'https://ollama.com/v1',
+    })
+    expect(aiProvider('ollama-cloud').models[0]).toMatchObject({ id: 'gpt-oss:120b' })
+  })
 })
 
 describe('modelContextWindow', () => {

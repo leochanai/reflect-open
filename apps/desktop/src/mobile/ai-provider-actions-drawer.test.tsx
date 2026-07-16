@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import type { AiProviderConfig } from '@reflect/core'
+import type { AiProviderConfig, ApiKeyValidation } from '@reflect/core'
 
 /** The per-provider management sheet: make-default and remove wiring. */
 
@@ -24,11 +24,13 @@ const PROVIDER: AiProviderConfig = {
 
 const onMakeDefault = vi.fn<(id: string) => void>()
 const onRemove = vi.fn<(id: string) => Promise<void>>()
+const onTestConnection = vi.fn<(provider: AiProviderConfig) => Promise<ApiKeyValidation>>()
 const onOpenChange = vi.fn<(open: boolean) => void>()
 
 beforeEach(() => {
   onMakeDefault.mockReset()
   onRemove.mockReset().mockResolvedValue(undefined)
+  onTestConnection.mockReset().mockResolvedValue('valid')
   onOpenChange.mockReset()
 })
 
@@ -41,11 +43,56 @@ function renderSheet(isDefault = false) {
       onOpenChange={onOpenChange}
       onMakeDefault={onMakeDefault}
       onRemove={onRemove}
+      onTestConnection={onTestConnection}
     />,
   )
 }
 
 describe('AiProviderActionsDrawer', () => {
+  it('tests the saved provider connection without closing the sheet', async () => {
+    renderSheet()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+
+    await waitFor(() => expect(onTestConnection).toHaveBeenCalledWith(PROVIDER))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Connection successful.'))
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('turns an unexpected probe failure into retryable unreachable feedback', async () => {
+    onTestConnection.mockRejectedValue(new Error('bridge unavailable'))
+    renderSheet()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toMatch(/Unable to test the connection/),
+    )
+    expect(
+      (screen.getByRole('button', { name: 'Test connection' }) as HTMLButtonElement).disabled,
+    ).toBe(false)
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('discards an in-flight probe result after the sheet closes', async () => {
+    let resolveProbe: ((result: ApiKeyValidation) => void) | undefined
+    onTestConnection.mockReturnValue(
+      new Promise((resolve) => {
+        resolveProbe = resolve
+      }),
+    )
+    renderSheet()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Test connection' }))
+    await waitFor(() => expect(onTestConnection).toHaveBeenCalledWith(PROVIDER))
+    fireEvent.click(screen.getByRole('button', { name: 'Use as default' }))
+
+    await act(async () => resolveProbe?.('valid'))
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
   it('makes the provider the default and closes', () => {
     renderSheet()
 

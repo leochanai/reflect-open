@@ -1,6 +1,12 @@
 import { useEffect, type ReactElement } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { AI_PROVIDERS, aiProvider, aiProviderIdSchema, type AiProviderId } from '@reflect/core'
+import {
+  AI_PROVIDERS,
+  aiBaseUrlSchema,
+  aiProvider,
+  aiProviderIdSchema,
+  type AiProviderId,
+} from '@reflect/core'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -31,6 +37,7 @@ interface AddAiProviderDialogProps {
 interface AddAiProviderForm {
   provider: AiProviderId
   model: string
+  baseUrl: string
   apiKey: string
   isDefault: boolean
 }
@@ -50,6 +57,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
     defaultValues: {
       provider: AI_PROVIDERS[0].id,
       model: AI_PROVIDERS[0].models[0].id,
+      baseUrl: '',
       apiKey: '',
       isDefault: false,
     },
@@ -75,7 +83,10 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
 
   const providerId = useWatch({ control, name: 'provider' })
   const selectedModel = useWatch({ control, name: 'model' })
+  const baseUrl = useWatch({ control, name: 'baseUrl' })
   const provider = aiProvider(providerId)
+  const hasValidCustomBaseUrl =
+    baseUrl.trim() !== '' && aiBaseUrlSchema.safeParse(baseUrl).success
 
   const submitForm = handleSubmit(async (values) => {
     await submit(values)
@@ -83,7 +94,10 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
 
   return (
     <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent showCloseButton={false} className="max-w-sm">
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-2rem)] max-w-sm overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>Add AI provider</DialogTitle>
           <DialogDescription>
@@ -104,6 +118,7 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
                 const next = aiProvider(aiProviderIdSchema.parse(value))
                 setValue('provider', next.id)
                 setValue('model', next.models[0].id)
+                setValue('baseUrl', '')
                 resetUnverified()
               }}
             >
@@ -119,6 +134,39 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
               </SelectContent>
             </Select>
           </div>
+
+          <label htmlFor="ai-base-url" className="flex flex-col gap-1">
+            <span className={FIELD_LABEL_CLASS}>Base URL (optional)</span>
+            <Input
+              id="ai-base-url"
+              aria-label="Base URL (optional)"
+              type="text"
+              inputMode="url"
+              placeholder={provider.defaultBaseUrl}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              {...register('baseUrl', {
+                validate: (value) => {
+                  if (value.trim() === '') return true
+                  const parsed = aiBaseUrlSchema.safeParse(value)
+                  return parsed.success || parsed.error.issues[0]?.message || 'Invalid Base URL.'
+                },
+                onChange: () => {
+                  resetUnverified()
+                },
+              })}
+            />
+            {formState.errors.baseUrl ? (
+              <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+                {formState.errors.baseUrl.message}
+              </span>
+            ) : (
+              <span className="text-xs text-text-muted">
+                Leave blank for the provider default. HTTP is limited to localhost.
+              </span>
+            )}
+          </label>
 
           <div className="flex flex-col gap-1">
             <span className={FIELD_LABEL_CLASS}>Default model</span>
@@ -150,6 +198,12 @@ export function AddAiProviderDialog({ onAdd, onClose }: AddAiProviderDialogProps
               </span>
             ) : null}
           </label>
+
+          {hasValidCustomBaseUrl ? (
+            <InlineAlert tone="warning">
+              Your API key and permitted AI content will be sent directly to this custom endpoint.
+            </InlineAlert>
+          ) : null}
 
           <label className="flex items-center gap-2">
             <input type="checkbox" className="accent-accent" {...register('isDefault')} />

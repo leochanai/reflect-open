@@ -192,7 +192,8 @@ local state but do not silently broaden network authority.
 
 Potential outbound boundaries include:
 
-- OpenAI, Anthropic, Google, OpenRouter, or compatible AI providers;
+- OpenAI, Anthropic, Google, OpenRouter, DeepSeek, Ollama Cloud, or a
+  user-configured compatible AI endpoint;
 - transcription providers;
 - GitHub or a user-configured Git remote;
 - iCloud Drive as an operating-system file transport;
@@ -212,6 +213,22 @@ or backup-exclusion flag.
 API keys and credentials live in OS keychain/secure storage. They never belong
 in Markdown, Git, `.reflect/`, logs, fixtures, screenshots, or generated
 artifacts.
+
+AI provider entries may persist a custom API Base URL beside the provider and
+model, but never the credential. Custom cloud endpoints must use HTTPS; HTTP is
+accepted only for exact loopback hosts (`localhost` and `127.0.0.1`) so local
+model servers remain usable without allowing cleartext credentials or note
+content onto a LAN or the public network. URL credentials, queries, and
+fragments are rejected before key validation or persistence. The Tauri HTTP
+scope mirrors that policy: arbitrary HTTPS ports plus cleartext loopback only.
+
+Configured-provider connection tests stay in the shared provider settings
+controller: read the existing key from OS Keychain, pass it with the configured
+provider/Base URL to the same no-content authenticated probe used during add,
+and return only valid, invalid, or unreachable. The action does not persist
+settings, replace credentials, run a model generation, or fall back to another
+provider. Desktop rows and the mobile management drawer own only transient
+testing/result presentation.
 
 ## State ownership
 

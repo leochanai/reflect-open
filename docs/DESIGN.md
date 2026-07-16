@@ -221,6 +221,10 @@ tombstones, manifests, watcher events, or internal provider payloads.
   clearly available.
 - A graph never appears to have iCloud and Git enabled simultaneously.
 - Settings presents user decisions first. Advanced diagnostics are opt-in.
+- Each configured AI provider offers an explicit connection test in its
+  management surface. It stays in place while testing and reports success,
+  invalid credentials, or an unreachable endpoint without implying that note
+  content was sent or configuration was changed.
 - Conflict review protects both versions until the user confirms resolution.
 - States include first run, no graph, downloading, offline, credential missing,
   sync error, conflict, destructive confirmation, and successful recovery.

@@ -14,8 +14,12 @@ disk at call time), and it is covered by tests.
 
 ## AI chat (off until you add a key)
 
-- **Where:** directly to the provider whose API key *you* added — OpenAI, Anthropic,
-  Google, or OpenRouter. Keys are bring-your-own; Reflect proxies nothing.
+- **Where:** directly to the provider whose API key *you* added — OpenAI,
+  Anthropic, Google, OpenRouter, DeepSeek, Ollama Cloud, or a compatible Base
+  URL you entered. Keys are bring-your-own; Reflect proxies nothing. A custom
+  endpoint receives the same authorized requests and API key as its selected
+  provider, so only configure one you trust. Custom cloud endpoints require
+  HTTPS; cleartext HTTP is accepted only for `localhost` or `127.0.0.1`.
 - **What:** your chat messages, plus what the model's tools read from your graph:
   search snippets, note content, and note listings. Private notes are dropped from
   every tool result, and reading one is refused outright — the model sees a refusal,
@@ -106,8 +110,10 @@ disk at call time), and it is covered by tests.
 
 ## Housekeeping calls
 
-- **API key validation:** adding a provider key sends one cheap authenticated probe to
-  that provider to test it. No content.
+- **API key validation:** adding a provider key, or choosing “Test connection” for a
+  configured provider, sends one cheap authenticated probe to that provider or the
+  custom Base URL. It uses the key already in the OS keychain, sends no note content,
+  and does not change the provider configuration.
 - **Update check:** the packaged app fetches a release manifest (`latest.json`) from
   this repository's GitHub Releases on launch and every six hours. Stable builds check
   the latest stable release; beta builds check the beta feed. The app downloads the

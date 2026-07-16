@@ -11,7 +11,14 @@ import type { ApiKeyValidation } from '@reflect/core'
  */
 
 const validateApiKey = vi.hoisted(() =>
-  vi.fn<(provider: string, key: string, fetchFn?: typeof fetch) => Promise<ApiKeyValidation>>(),
+  vi.fn<
+    (
+      provider: string,
+      key: string,
+      fetchFn?: typeof fetch,
+      baseUrl?: string,
+    ) => Promise<ApiKeyValidation>
+  >(),
 )
 vi.mock('@reflect/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@reflect/core')>()),
@@ -81,6 +88,46 @@ describe('AddAiProviderDrawer', () => {
     await waitFor(() => expect(screen.getByText(/rejected this API key/)).toBeDefined())
     expect(onAdd).not.toHaveBeenCalled()
     expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('normalizes a custom Base URL before validation and persistence', async () => {
+    validateApiKey.mockResolvedValue('valid')
+    renderSheet()
+
+    fireEvent.change(screen.getByLabelText('Base URL (optional)'), {
+      target: { value: ' https://gateway.example:8443/v1/ ' },
+    })
+    await typeKeyAndSubmit('sk-custom')
+
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ baseUrl: 'https://gateway.example:8443/v1' }),
+      ),
+    )
+    expect(validateApiKey).toHaveBeenCalledWith(
+      'openai',
+      'sk-custom',
+      expect.any(Function),
+      'https://gateway.example:8443/v1',
+    )
+  })
+
+  it('rejects a remote cleartext Base URL before validation', async () => {
+    validateApiKey.mockResolvedValue('valid')
+    renderSheet()
+
+    fireEvent.change(screen.getByLabelText('Base URL (optional)'), {
+      target: { value: 'http://192.168.1.20:11434/v1' },
+    })
+    fireEvent.change(screen.getByLabelText('API key'), { target: { value: 'sk-local' } })
+
+    expect(screen.getByText(/HTTP only for localhost/i)).toBeTruthy()
+    expect(screen.queryByText(/will be sent directly/i)).toBeNull()
+    expect(
+      (screen.getByRole('button', { name: 'Add provider' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    expect(validateApiKey).not.toHaveBeenCalled()
+    expect(onAdd).not.toHaveBeenCalled()
   })
 
   it('downgrades to save-anyway when the provider is unreachable', async () => {

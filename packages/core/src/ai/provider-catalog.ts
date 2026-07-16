@@ -1,4 +1,5 @@
 import type { AiProviderId } from '../settings/schema'
+import { OPENROUTER_BASE_URL } from './openrouter'
 
 /** A compile-time guarantee that an array has at least one element. */
 type NonEmptyArray<ElementType> = [ElementType, ...ElementType[]]
@@ -30,6 +31,8 @@ export interface AiProviderInfo {
   id: AiProviderId
   /** Human-readable provider name shown in pickers. */
   label: string
+  /** The API base used when the configured entry has no custom override. */
+  defaultBaseUrl: string
   /** Placeholder illustrating the provider's API-key format. */
   keyPlaceholder: string
   /** Curated models, most capable first (the first is the picker default). */
@@ -40,6 +43,7 @@ export const AI_PROVIDERS: NonEmptyArray<AiProviderInfo> = [
   {
     id: 'openai',
     label: 'OpenAI',
+    defaultBaseUrl: 'https://api.openai.com/v1',
     keyPlaceholder: 'sk-…',
     models: [
       { id: 'gpt-5.6-sol', label: 'GPT-5.6 Sol', contextWindow: 1_000_000 },
@@ -54,6 +58,7 @@ export const AI_PROVIDERS: NonEmptyArray<AiProviderInfo> = [
   {
     id: 'anthropic',
     label: 'Anthropic',
+    defaultBaseUrl: 'https://api.anthropic.com/v1',
     keyPlaceholder: 'sk-ant-…',
     models: [
       { id: 'claude-fable-5', label: 'Claude Fable 5', contextWindow: 1_000_000 },
@@ -66,6 +71,7 @@ export const AI_PROVIDERS: NonEmptyArray<AiProviderInfo> = [
   {
     id: 'google',
     label: 'Google Gemini',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     keyPlaceholder: 'AIza…',
     models: [
       { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro', contextWindow: 1_000_000 },
@@ -77,6 +83,7 @@ export const AI_PROVIDERS: NonEmptyArray<AiProviderInfo> = [
   {
     id: 'openrouter',
     label: 'OpenRouter',
+    defaultBaseUrl: OPENROUTER_BASE_URL,
     keyPlaceholder: 'sk-or-v1-…',
     models: [
       { id: 'openrouter/auto', label: 'Auto Router', contextWindow: 128_000 },
@@ -87,6 +94,28 @@ export const AI_PROVIDERS: NonEmptyArray<AiProviderInfo> = [
         contextWindow: 128_000,
       },
       { id: 'openai/gpt-5.2', label: 'GPT-5.2', contextWindow: 400_000 },
+    ],
+  },
+  {
+    id: 'deepseek',
+    label: 'DeepSeek',
+    defaultBaseUrl: 'https://api.deepseek.com',
+    keyPlaceholder: 'sk-…',
+    models: [
+      { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', contextWindow: 128_000 },
+      { id: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash', contextWindow: 128_000 },
+    ],
+  },
+  {
+    id: 'ollama-cloud',
+    label: 'Ollama Cloud',
+    defaultBaseUrl: 'https://ollama.com/v1',
+    keyPlaceholder: 'Ollama API key',
+    models: [
+      { id: 'gpt-oss:120b', label: 'GPT-OSS 120B', contextWindow: 128_000 },
+      { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', contextWindow: 128_000 },
+      { id: 'kimi-k2.7-code', label: 'Kimi K2.7 Code', contextWindow: 128_000 },
+      { id: 'qwen3.5:397b', label: 'Qwen 3.5 397B', contextWindow: 128_000 },
     ],
   },
 ]

@@ -44,6 +44,20 @@ const OPENROUTER_CONFIG: AiProviderConfig = {
   keyHint: 'wxyz1',
 }
 
+const DEEPSEEK_CONFIG: AiProviderConfig = {
+  id: 'cfg-deepseek',
+  provider: 'deepseek',
+  model: 'deepseek-v4-pro',
+  keyHint: 'wxyz1',
+}
+
+const OLLAMA_CLOUD_CONFIG: AiProviderConfig = {
+  id: 'cfg-ollama-cloud',
+  provider: 'ollama-cloud',
+  model: 'gpt-oss:120b',
+  keyHint: 'wxyz1',
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
 })
@@ -90,6 +104,7 @@ describe('generateAudioMemoTitle', () => {
     [CONFIG, 'gpt-5.5', 'gpt-5.4-nano'],
     [ANTHROPIC_CONFIG, 'claude-sonnet-4-6', 'claude-haiku-4-5'],
     [GOOGLE_CONFIG, 'gemini-3.1-pro-preview', 'gemini-3.1-flash-lite'],
+    [DEEPSEEK_CONFIG, 'deepseek-v4-pro', 'deepseek-v4-flash'],
   ])('uses the fixed small model for %s', async (config, originalModel, titleModel) => {
     modelAnswering('Planning notes')
 
@@ -153,16 +168,19 @@ describe('generateAudioMemoTitle', () => {
     })
   })
 
-  it('skips OpenRouter because it does not guarantee a small model', () => {
-    expect(
-      pickAudioMemoTitleConfig({
-        providers: [OPENROUTER_CONFIG, GOOGLE_CONFIG],
-        defaultProviderId: OPENROUTER_CONFIG.id,
-      }),
-    ).toMatchObject({
-      id: GOOGLE_CONFIG.id,
-      provider: 'google',
-      model: 'gemini-3.1-flash-lite',
-    })
-  })
+  it.each([OPENROUTER_CONFIG, OLLAMA_CLOUD_CONFIG])(
+    'skips $provider because it does not guarantee a small title model',
+    (unsupportedConfig) => {
+      expect(
+        pickAudioMemoTitleConfig({
+          providers: [unsupportedConfig, GOOGLE_CONFIG],
+          defaultProviderId: unsupportedConfig.id,
+        }),
+      ).toMatchObject({
+        id: GOOGLE_CONFIG.id,
+        provider: 'google',
+        model: 'gemini-3.1-flash-lite',
+      })
+    },
+  )
 })

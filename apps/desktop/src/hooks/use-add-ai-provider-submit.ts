@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { aiProvider, errorMessage, validateApiKey } from '@reflect/core'
+import { aiBaseUrlSchema, aiProvider, errorMessage, validateApiKey } from '@reflect/core'
 import { providerFetch } from '@/lib/provider-fetch'
 import type { NewAiProvider } from '@/hooks/use-ai-providers'
 
@@ -48,8 +48,18 @@ export function useAddAiProviderSubmit({
       setSubmitError(null)
       const apiKey = draft.apiKey.trim()
       try {
+        const { baseUrl: rawBaseUrl, ...draftWithoutBaseUrl } = draft
+        const baseUrl =
+          rawBaseUrl === undefined || rawBaseUrl.trim() === ''
+            ? undefined
+            : aiBaseUrlSchema.parse(rawBaseUrl)
         if (!unverified) {
-          const validation = await validateApiKey(draft.provider, apiKey, providerFetch)
+          const validation = await validateApiKey(
+            draft.provider,
+            apiKey,
+            providerFetch,
+            baseUrl,
+          )
           if (validation === 'invalid') {
             setSubmitError(`${aiProvider(draft.provider).label} rejected this API key.`)
             return
@@ -59,7 +69,11 @@ export function useAddAiProviderSubmit({
             return
           }
         }
-        await onAdd({ ...draft, apiKey })
+        await onAdd({
+          ...draftWithoutBaseUrl,
+          apiKey,
+          ...(baseUrl !== undefined ? { baseUrl } : {}),
+        })
         onDone()
       } catch (error: unknown) {
         setSubmitError(errorMessage(error))

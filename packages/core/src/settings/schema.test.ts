@@ -245,6 +245,44 @@ describe('settingsSchema', () => {
       expect(settingsSchema.parse({ aiProviders: [entry] }).aiProviders).toEqual([entry])
     })
 
+    it.each([
+      ['deepseek', 'deepseek-v4-pro'],
+      ['ollama-cloud', 'gpt-oss:120b'],
+    ])('accepts a %s entry', (provider, model) => {
+      const entry = { id: provider, provider, model, keyHint: 'wxyz1' }
+      expect(settingsSchema.parse({ aiProviders: [entry] }).aiProviders).toEqual([entry])
+    })
+
+    it('normalizes secure and local custom Base URLs', () => {
+      const entries = [
+        { ...valid, id: 'secure', baseUrl: ' https://gateway.example:8443/v1/ ' },
+        { ...valid, id: 'localhost', baseUrl: 'http://localhost:11434/v1/' },
+        { ...valid, id: 'loopback', baseUrl: 'http://127.0.0.1:11434/v1/' },
+      ]
+      expect(settingsSchema.parse({ aiProviders: entries }).aiProviders).toEqual([
+        { ...valid, id: 'secure', baseUrl: 'https://gateway.example:8443/v1' },
+        { ...valid, id: 'localhost', baseUrl: 'http://localhost:11434/v1' },
+        { ...valid, id: 'loopback', baseUrl: 'http://127.0.0.1:11434/v1' },
+      ])
+    })
+
+    it.each([
+      'http://gateway.example/v1',
+      'http://192.168.1.2:11434/v1',
+      'http://localhost.example:11434/v1',
+      'http://127.1:11434/v1',
+      'http://2130706433:11434/v1',
+      'http://0177.0.0.1:11434/v1',
+      'https://user:secret@gateway.example/v1',
+      'https://gateway.example/v1?key=secret',
+      'https://gateway.example/v1#models',
+      'not-a-url',
+    ])('drops an entry with unsafe Base URL %s', (baseUrl) => {
+      expect(settingsSchema.parse({ aiProviders: [{ ...valid, baseUrl }] }).aiProviders).toEqual(
+        [],
+      )
+    })
+
     it('defaults the per-entry display fields', () => {
       const entry = { id: 'abc', provider: 'openai', model: 'gpt-5.1' }
       expect(settingsSchema.parse({ aiProviders: [entry] }).aiProviders).toEqual([

@@ -65,7 +65,14 @@ export function MobileSettings(): ReactElement {
   const status = useMobileSyncStatus()
   const [disconnecting, setDisconnecting] = useState(false)
   const [connectOpen, setConnectOpen] = useState(false)
-  const { providers, defaultProvider, addProvider, removeProvider, makeDefault } = useAiProviders()
+  const {
+    providers,
+    defaultProvider,
+    addProvider,
+    removeProvider,
+    makeDefault,
+    testConnection,
+  } = useAiProviders()
   const [addProviderOpen, setAddProviderOpen] = useState(false)
   // The managed provider sticks around after close so the exit animation has
   // content; `manageOpen` alone drives visibility (the edit-sheet pattern).
@@ -172,7 +179,7 @@ export function MobileSettings(): ReactElement {
               <SettingsNavRow
                 key={provider.id}
                 label={aiProvider(provider.provider).label}
-                value={`·····${provider.keyHint}${provider.id === defaultProvider?.id ? ' · Default' : ''}`}
+                value={`${provider.baseUrl !== undefined ? 'Custom · ' : ''}·····${provider.keyHint}${provider.id === defaultProvider?.id ? ' · Default' : ''}`}
                 onPress={() => {
                   setManagedProvider(provider)
                   setManageOpen(true)
@@ -234,6 +241,7 @@ export function MobileSettings(): ReactElement {
         onOpenChange={setManageOpen}
         onMakeDefault={makeDefault}
         onRemove={removeProvider}
+        onTestConnection={testConnection}
       />
     </div>
   )

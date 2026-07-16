@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setBridge, settingsSchema, type AiProviderConfig, type Settings } from '@reflect/core'
@@ -27,12 +27,14 @@ let stored: Record<string, unknown>
 let saved: unknown[]
 let secrets: Map<string, string>
 let failSecretSet: boolean
+let failSecretGet: boolean
 let failLoad: boolean
 
 function installFakeBridge(): void {
   saved = []
   secrets = new Map()
   failSecretSet = false
+  failSecretGet = false
   failLoad = false
   setBridge({
     invoke: async (command, args) => {
@@ -51,6 +53,11 @@ function installFakeBridge(): void {
           }
           secrets.set(args['name'] as string, args['value'] as string)
           return null
+        case 'secret_get':
+          if (failSecretGet) {
+            throw { kind: 'io', message: 'keychain locked' }
+          }
+          return secrets.get(args['name'] as string) ?? null
         case 'secret_delete':
           secrets.delete(args['name'] as string)
           return null
@@ -174,7 +181,7 @@ describe('AiProvidersSection', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('offers OpenRouter in the provider picker', async () => {
+  it('offers OpenRouter, DeepSeek, and Ollama Cloud in the provider picker', async () => {
     renderSection()
     await waitFor(() => expect(screen.getByText(/No AI providers configured/)).toBeTruthy())
 
@@ -182,6 +189,178 @@ describe('AiProvidersSection', () => {
     fireEvent.keyDown(dialog.getByRole('combobox', { name: 'Provider' }), { key: 'ArrowDown' })
 
     expect(await screen.findByRole('option', { name: 'OpenRouter' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'DeepSeek' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Ollama Cloud' })).toBeTruthy()
+  })
+
+  it('tests a saved custom endpoint without changing settings or the key', async () => {
+    stored = {
+      aiProviders: [
+        entry({
+          id: 'deepseek-local',
+          provider: 'deepseek',
+          model: 'deepseek-v4-pro',
+          baseUrl: 'http://localhost:11434/v1',
+        }),
+      ],
+      defaultAiProviderId: 'deepseek-local',
+    }
+    secrets.set('ai-api-key:deepseek-local', 'sk-saved-deepseek')
+    renderSection()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Test connection' }))
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Connection successful.'))
+    expect(providerFetchMock).toHaveBeenCalledWith(
+      'http://localhost:11434/v1/models',
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Authorization: 'Bearer sk-saved-deepseek' },
+      }),
+    )
+    expect(saved).toEqual([])
+    expect(secrets.get('ai-api-key:deepseek-local')).toBe('sk-saved-deepseek')
+  })
+
+  it('reports a saved key rejected by the provider', async () => {
+    stored = twoStoredModels()
+    secrets.set('ai-api-key:a', 'sk-rejected')
+    providerFetchMock.mockResolvedValue(new Response(null, { status: 401 }))
+    renderSection()
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Test connection' }))[0]!)
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('API key is missing or invalid.'),
+    )
+    expect(saved).toEqual([])
+  })
+
+  it('really probes a saved App Review demo key instead of reporting canned success', async () => {
+    stored = twoStoredModels()
+    secrets.set('ai-api-key:a', 'sk-demo')
+    providerFetchMock.mockResolvedValue(new Response(null, { status: 401 }))
+    renderSection()
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Test connection' }))[0]!)
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('API key is missing or invalid.'),
+    )
+    expect(providerFetchMock).toHaveBeenCalledTimes(1)
+    expect(saved).toEqual([])
+  })
+
+  it('reports a missing saved key without making a provider request', async () => {
+    stored = twoStoredModels()
+    renderSection()
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Test connection' }))[0]!)
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('API key is missing or invalid.'),
+    )
+    expect(providerFetchMock).not.toHaveBeenCalled()
+    expect(saved).toEqual([])
+  })
+
+  it('reports an unreachable provider and leaves the test retryable', async () => {
+    stored = twoStoredModels()
+    secrets.set('ai-api-key:a', 'sk-offline')
+    providerFetchMock.mockRejectedValue(new TypeError('offline'))
+    renderSection()
+
+    const testButton = (await screen.findAllByRole('button', { name: 'Test connection' }))[0]!
+    fireEvent.click(testButton)
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toMatch(/Unable to test the connection/),
+    )
+    expect((testButton as HTMLButtonElement).disabled).toBe(false)
+    expect(saved).toEqual([])
+  })
+
+  it('names Keychain access as a recovery step when the saved key cannot be read', async () => {
+    stored = twoStoredModels()
+    failSecretGet = true
+    renderSection()
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Test connection' }))[0]!)
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toMatch(/Check Keychain access/),
+    )
+    expect(providerFetchMock).not.toHaveBeenCalled()
+    expect(saved).toEqual([])
+  })
+
+  it('ignores duplicate connection tests while a probe is in flight', async () => {
+    stored = twoStoredModels()
+    secrets.set('ai-api-key:a', 'sk-slow')
+    let resolveProbe!: (response: Response) => void
+    providerFetchMock.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        resolveProbe = resolve
+      }),
+    )
+    renderSection()
+
+    const testButton = (await screen.findAllByRole('button', { name: 'Test connection' }))[0]!
+    fireEvent.click(testButton)
+    expect(await screen.findByRole('button', { name: 'Testing…' })).toBeTruthy()
+    fireEvent.click(testButton)
+    expect(providerFetchMock).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveProbe(new Response(null, { status: 200 }))
+    })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Connection successful.'))
+  })
+
+  it('normalizes, verifies, and stores a custom Base URL without storing the key', async () => {
+    renderSection()
+    await waitFor(() => expect(screen.getByText(/No AI providers configured/)).toBeTruthy())
+
+    const dialog = openDialog()
+    fireEvent.change(dialog.getByLabelText('Base URL (optional)'), {
+      target: { value: ' https://gateway.example:8443/openai/v1/ ' },
+    })
+    fireEvent.change(dialog.getByLabelText('API key'), {
+      target: { value: 'sk-custom-test-wxyz1' },
+    })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add provider' }))
+
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(lastSavedDoc().aiProviders[0]).toMatchObject({
+      provider: 'openai',
+      baseUrl: 'https://gateway.example:8443/openai/v1',
+      keyHint: 'wxyz1',
+    })
+    expect(providerFetchMock).toHaveBeenCalledWith(
+      'https://gateway.example:8443/openai/v1/models',
+      expect.objectContaining({ method: 'GET' }),
+    )
+    expect(JSON.stringify(saved)).not.toContain('sk-custom-test-wxyz1')
+  })
+
+  it('rejects remote cleartext Base URLs before probing or storing a key', async () => {
+    renderSection()
+    await waitFor(() => expect(screen.getByText(/No AI providers configured/)).toBeTruthy())
+
+    const dialog = openDialog()
+    fireEvent.change(dialog.getByLabelText('Base URL (optional)'), {
+      target: { value: 'http://192.168.1.20:11434/v1' },
+    })
+    fireEvent.change(dialog.getByLabelText('API key'), { target: { value: 'sk-local' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add provider' }))
+
+    await waitFor(() =>
+      expect(dialog.getByText(/HTTP only for localhost/i)).toBeTruthy(),
+    )
+    expect(dialog.queryByText(/will be sent directly/i)).toBeNull()
+    expect(providerFetchMock).not.toHaveBeenCalled()
+    expect(secrets.size).toBe(0)
+    expect(saved).toEqual([])
   })
 
   it('rejects a key the provider turns down, storing nothing', async () => {

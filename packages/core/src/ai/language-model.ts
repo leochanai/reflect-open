@@ -4,7 +4,13 @@ import { createOpenAI } from '@ai-sdk/openai'
 import type { LanguageModel } from 'ai'
 import type { AiProviderConfig } from '../settings/schema'
 import { anthropicDirectBrowserAccessHeaders } from './anthropic-headers'
-import { OPENROUTER_BASE_URL, openRouterAttributionHeaders } from './openrouter'
+import { openRouterAttributionHeaders } from './openrouter'
+import { aiProvider } from './provider-catalog'
+
+/** AI credentials and content must never be replayed across an HTTP redirect. */
+function fetchWithoutRedirects(fetchFn: typeof fetch): typeof fetch {
+  return (input, init) => fetchFn(input, { ...init, redirect: 'error' })
+}
 
 /**
  * Build the AI SDK model instance for a configured BYOK entry — the one place
@@ -17,24 +23,40 @@ export function languageModel(
   apiKey: string,
   fetchFn: typeof fetch,
 ): LanguageModel {
+  const baseURL = config.baseUrl ?? aiProvider(config.provider).defaultBaseUrl
+  const safeFetch = fetchWithoutRedirects(fetchFn)
   switch (config.provider) {
-    case 'openai':
-      return createOpenAI({ apiKey, fetch: fetchFn })(config.model)
+    case 'openai': {
+      const provider = createOpenAI({ apiKey, fetch: safeFetch, baseURL })
+      // The official endpoint uses Responses. A custom OpenAI-compatible
+      // endpoint uses Chat Completions, which is the widely implemented
+      // compatibility surface (including local Ollama and most gateways).
+      return config.baseUrl === undefined
+        ? provider(config.model)
+        : provider.chat(config.model)
+    }
     case 'anthropic':
       return createAnthropic({
         apiKey,
-        fetch: fetchFn,
+        fetch: safeFetch,
+        baseURL,
         headers: anthropicDirectBrowserAccessHeaders(),
       })(config.model)
     case 'google':
-      return createGoogleGenerativeAI({ apiKey, fetch: fetchFn })(config.model)
+      return createGoogleGenerativeAI({ apiKey, fetch: safeFetch, baseURL })(config.model)
     case 'openrouter':
       return createOpenAI({
         apiKey,
-        fetch: fetchFn,
-        baseURL: OPENROUTER_BASE_URL,
+        fetch: safeFetch,
+        baseURL,
         headers: openRouterAttributionHeaders(),
         name: 'openrouter',
       }).chat(config.model)
+    case 'deepseek':
+      return createOpenAI({ apiKey, fetch: safeFetch, baseURL, name: 'deepseek' }).chat(config.model)
+    case 'ollama-cloud':
+      return createOpenAI({ apiKey, fetch: safeFetch, baseURL, name: 'ollama-cloud' }).chat(
+        config.model,
+      )
   }
 }

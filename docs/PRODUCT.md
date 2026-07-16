@@ -146,17 +146,24 @@ Do not add these without a deliberate product-scope change:
 
 ### Use an external provider
 
-- Entry: the user configures a provider and explicitly invokes AI,
+- Entry: the user configures OpenAI, Anthropic, Google, OpenRouter, DeepSeek,
+  Ollama Cloud, or an optional compatible Base URL, then explicitly invokes AI,
   transcription, or enrichment.
 - Context: current note, selection, retrieved notes, and capture payloads are
   included only when allowed and relevant.
 - Action: Reflect sends the minimum necessary permitted context directly to the
-  selected provider.
-- Result: output cites or clearly relates to its source context and returns to
-  the initiating note or workflow.
-- Failure and recovery: `private: true` content is hard-blocked. Missing keys,
-  provider failure, or offline state produce a local, understandable recovery
-  path and never leak content through a fallback provider.
+  selected provider or user-approved custom endpoint. Custom cloud endpoints
+  require HTTPS; cleartext HTTP is reserved for exact local-loopback hosts.
+- Result: a configured provider exposes a connection test that reuses its saved
+  key and endpoint, sends no note content, and changes no configuration. The UI
+  distinguishes testing, success, rejected credentials, and an unreachable
+  endpoint so the user can retry or reconfigure deliberately. Generated output
+  cites or clearly relates to its source context and returns to the initiating
+  note or workflow.
+- Failure and recovery: `private: true` content is hard-blocked. Unsafe Base
+  URLs are rejected before key validation or storage. Missing keys, provider
+  failure, or offline state produce a local, understandable recovery path and
+  never leak content through a fallback provider.
 
 ### Capture from outside the editor
 

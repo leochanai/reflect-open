@@ -1,5 +1,11 @@
 import { useState, type ReactElement } from 'react'
-import { AI_PROVIDERS, aiProvider, aiProviderIdSchema, type AiProviderId } from '@reflect/core'
+import {
+  AI_PROVIDERS,
+  aiBaseUrlSchema,
+  aiProvider,
+  aiProviderIdSchema,
+  type AiProviderId,
+} from '@reflect/core'
 import { InlineAlert } from '@/components/inline-alert'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
@@ -56,6 +62,7 @@ function AddAiProviderSheet({
 }): ReactElement {
   const [providerId, setProviderId] = useState<AiProviderId>(AI_PROVIDERS[0].id)
   const [model, setModel] = useState(AI_PROVIDERS[0].models[0].id)
+  const [baseUrl, setBaseUrl] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [isDefault, setIsDefault] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -64,11 +71,22 @@ function AddAiProviderSheet({
     onDone: onClose,
   })
   const provider = aiProvider(providerId)
+  const parsedBaseUrl = baseUrl.trim() === '' ? null : aiBaseUrlSchema.safeParse(baseUrl)
+  const baseUrlError =
+    parsedBaseUrl !== null && !parsedBaseUrl.success
+      ? parsedBaseUrl.error.issues[0]?.message ?? 'Invalid Base URL.'
+      : null
 
   const submitDraft = async (): Promise<void> => {
     setSubmitting(true)
     try {
-      await submit({ provider: providerId, model, apiKey, isDefault })
+      await submit({
+        provider: providerId,
+        model,
+        apiKey,
+        isDefault,
+        ...(baseUrl.trim() !== '' ? { baseUrl } : {}),
+      })
     } finally {
       setSubmitting(false)
     }
@@ -91,6 +109,7 @@ function AddAiProviderSheet({
               const next = aiProvider(aiProviderIdSchema.parse(value))
               setProviderId(next.id)
               setModel(next.models[0].id)
+              setBaseUrl('')
               resetUnverified()
             }}
           >
@@ -106,6 +125,34 @@ function AddAiProviderSheet({
             </SelectContent>
           </Select>
         </div>
+
+        <label htmlFor="mobile-ai-base-url" className="flex flex-col gap-1">
+          <span className={FIELD_LABEL_CLASS}>Base URL (optional)</span>
+          <Input
+            id="mobile-ai-base-url"
+            aria-label="Base URL (optional)"
+            type="text"
+            inputMode="url"
+            placeholder={provider.defaultBaseUrl}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={baseUrl}
+            onChange={(event) => {
+              setBaseUrl(event.target.value)
+              resetUnverified()
+            }}
+          />
+          {baseUrlError !== null ? (
+            <span role="alert" className="text-xs text-red-600 dark:text-red-400">
+              {baseUrlError}
+            </span>
+          ) : (
+            <span className="text-xs text-text-muted">
+              Leave blank for the provider default. HTTP is limited to localhost.
+            </span>
+          )}
+        </label>
 
         <div className="flex flex-col gap-1">
           <span className={FIELD_LABEL_CLASS}>Default model</span>
@@ -138,6 +185,12 @@ function AddAiProviderSheet({
           />
         </label>
 
+        {parsedBaseUrl !== null && parsedBaseUrl.success ? (
+          <InlineAlert tone="warning">
+            Your API key and permitted AI content will be sent directly to this custom endpoint.
+          </InlineAlert>
+        ) : null}
+
         <label className="flex items-center gap-2 py-1">
           <input
             type="checkbox"
@@ -154,7 +207,10 @@ function AddAiProviderSheet({
             Couldn’t reach {provider.label} to verify the key. Submit again to save it unverified.
           </InlineAlert>
         ) : null}
-        <Button disabled={apiKey.trim() === '' || submitting} onClick={() => void submitDraft()}>
+        <Button
+          disabled={apiKey.trim() === '' || baseUrlError !== null || submitting}
+          onClick={() => void submitDraft()}
+        >
           {unverified ? 'Save anyway' : 'Add provider'}
         </Button>
       </div>

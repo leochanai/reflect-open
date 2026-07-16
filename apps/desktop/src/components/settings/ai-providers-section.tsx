@@ -13,7 +13,14 @@ import { SettingsSection } from './section'
  * which is the app-wide default and only the key's trailing characters.
  */
 export function AiProvidersSection(): ReactElement {
-  const { providers, defaultProvider, addProvider, removeProvider, makeDefault } = useAiProviders()
+  const {
+    providers,
+    defaultProvider,
+    addProvider,
+    removeProvider,
+    makeDefault,
+    testConnection,
+  } = useAiProviders()
   const [adding, setAdding] = useState(false)
 
   return (
@@ -31,6 +38,7 @@ export function AiProvidersSection(): ReactElement {
             isDefault={config.id === defaultProvider?.id}
             onMakeDefault={makeDefault}
             onRemove={removeProvider}
+            onTestConnection={testConnection}
           />
         ))
       )}
